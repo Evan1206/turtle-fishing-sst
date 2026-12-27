@@ -3271,3 +3271,981 @@ body.is-single-turtle .mask-rim {
   .scene-sonar::before { inset: -18%; }
   .scene-sonar::after { inset: -36%; }
 }
+
+
+/* ==========================================================================
+   v3: 2026 暮色深海玻璃篩選系統 ＋ 自然慢速水下動畫
+   ========================================================================== */
+
+/* ---- 1. 開場與地圖標記動畫：改為更慢、幅小、多段錯開的水下漂動（去 Flash 補間感） ---- */
+.scene-turtle-a {
+  animation: swimA 17s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation-delay: -2s;
+}
+.scene-turtle-b {
+  animation: swimB 20s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation-delay: -7s;
+}
+.scene-turtle-c {
+  animation: swimC 23s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation-delay: -11s;
+}
+@keyframes swimA {
+  0%, 100% { transform: translate(0px, 0px) rotate(-6deg); }
+  25% { transform: translate(-5px, -7px) rotate(-4deg); }
+  55% { transform: translate(-9px, -3px) rotate(-2.5deg); }
+  80% { transform: translate(-3px, 4px) rotate(-5deg); }
+}
+@keyframes swimB {
+  0%, 100% { transform: translate(0px, 0px) rotate(11deg); }
+  30% { transform: translate(6px, -6px) rotate(8deg); }
+  62% { transform: translate(9px, 2px) rotate(6.5deg); }
+  85% { transform: translate(3px, 5px) rotate(9.5deg); }
+}
+@keyframes swimC {
+  0%, 100% { transform: translate(0px, 0px) rotate(16deg); }
+  33% { transform: translate(5px, 5px) rotate(19deg); }
+  66% { transform: translate(-3px, 7px) rotate(14deg); }
+}
+.flipper-l {
+  animation: paddleL 4.4s ease-in-out infinite;
+}
+.flipper-r {
+  animation: paddleR 4.4s ease-in-out infinite;
+  animation-delay: -0.35s;
+}
+@keyframes paddleL {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(-9deg); }
+  75% { transform: rotate(-3deg); }
+}
+@keyframes paddleR {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(9deg); }
+  75% { transform: rotate(3deg); }
+}
+.scene-boat {
+  animation: boat 9.5s ease-in-out infinite;
+  animation-delay: -3s;
+}
+@keyframes boat {
+  0%, 100% { transform: translateY(0px) rotate(-1.6deg); }
+  35% { transform: translateY(-4px) rotate(1.2deg); }
+  70% { transform: translateY(-1.5px) rotate(1.8deg); }
+}
+.scene-fish-a {
+  animation: fishA 16s ease-in-out infinite;
+  animation-delay: -4s;
+}
+.scene-fish-b {
+  animation: fishB 18s ease-in-out infinite;
+  animation-delay: -9s;
+}
+@keyframes fishA {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  30% { transform: translate(9px, -4px) rotate(-1.5deg); }
+  65% { transform: translate(12px, 2px) rotate(1deg); }
+  88% { transform: translate(4px, 3px) rotate(0.5deg); }
+}
+@keyframes fishB {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  35% { transform: translate(-8px, 3px) rotate(1.5deg); }
+  70% { transform: translate(-11px, -3px) rotate(-1deg); }
+}
+.scene-jelly {
+  animation: jelly 13s ease-in-out infinite;
+  animation-delay: -5s;
+}
+@keyframes jelly {
+  0%, 100% { transform: translateY(0px) scaleY(1) scaleX(1); }
+  40% { transform: translateY(-9px) scaleY(1.04) scaleX(0.97); }
+  75% { transform: translateY(-4px) scaleY(0.98) scaleX(1.02); }
+}
+.seaweed {
+  animation: sway 9.5s ease-in-out infinite;
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(3deg); }
+}
+
+/* 地圖上停著的海龜改為極輕微漂浮；游動中的海龜交給 JS 平滑轉向，不疊加搖晃 */
+.turtle-marker .marker-bubble svg {
+  animation: mapSwim 7.8s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+@keyframes mapSwim {
+  0%, 100% { transform: translateY(0px) rotate(-1.2deg); }
+  50% { transform: translateY(-1.8px) rotate(1.2deg); }
+}
+.turtle-marker.is-swimmer .marker-bubble svg {
+  animation: none !important;
+}
+.turtle-marker.is-swimmer .swimmer-rot {
+  display: inline-grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.turtle-marker.is-swimmer .marker-bubble {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 72%), 0 6px 18px rgb(0 16 32 / 48%);
+}
+.boat-marker svg {
+  animation: boatBob 6.8s ease-in-out infinite;
+}
+@keyframes boatBob {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-2px) rotate(1.5deg); }
+}
+
+/* ---- 2. 現代暮色深海玻璃控制列 (.control-card) ---- */
+.control-card {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: auto;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: auto;
+  max-width: min(740px, calc(100% - 84px));
+  padding: 8px 10px 9px;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(7 22 36 / 76%);
+  box-shadow:
+    0 14px 40px rgb(0 8 18 / 44%),
+    inset 0 1px 0 rgb(255 255 255 / 9%);
+  backdrop-filter: blur(20px) saturate(1.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+  color: #eef8fc;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-row-main {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.hud-sep {
+  width: 1px;
+  height: 18px;
+  background: rgb(255 255 255 / 12%);
+  flex-shrink: 0;
+}
+
+/* 年份分段控制（滑動色塊） */
+.year-seg {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgb(255 255 255 / 7%);
+}
+.year-thumb {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  bottom: 3px;
+  border-radius: 999px;
+  background: #ff7459;
+  box-shadow: 0 3px 12px rgb(255 116 89 / 38%);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.control-card .year-btn {
+  position: relative;
+  z-index: 1;
+  min-height: 28px;
+  padding: 3px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent !important;
+  color: rgb(228 244 252 / 74%);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+.control-card .year-btn:hover {
+  color: #ffffff;
+  background: transparent !important;
+}
+.control-card .year-btn[aria-pressed="true"] {
+  color: #ffffff;
+  font-weight: 700;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 圖層小開關（無核取方塊、無外框藥丸） */
+.layer-switches {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.switch-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  color: rgb(232 246 252 / 86%);
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: opacity 180ms ease;
+}
+.switch-item input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.switch-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
+  transition: background 200ms ease;
+  flex-shrink: 0;
+}
+.switch-knob {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translateX(2px);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 32%);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.switch-item input:checked + .switch-track {
+  background: #ff7459;
+}
+.switch-item input:checked + .switch-track .switch-knob {
+  transform: translateX(15px);
+}
+.switch-item input:focus-visible + .switch-track {
+  outline: 2px solid rgb(255 255 255 / 65%);
+  outline-offset: 2px;
+}
+.switch-item.is-disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* 安靜的圖示按鈕（重播、怎麼用） */
+.hud-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(228 244 252 / 78%);
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+}
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.icon-btn:hover {
+  background: rgb(255 255 255 / 11%);
+  color: #ffffff;
+}
+.icon-btn[aria-expanded="true"] {
+  background: rgb(255 116 89 / 22%);
+  color: #ff9c88;
+}
+
+/* ---- 3. 月份可點可拖時間軸 + 淡季節標記 ---- */
+.hud-row-timeline {
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+}
+.tl-all-btn {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(216 238 248 / 65%);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+.tl-all-btn:hover {
+  color: #ffffff;
+  background: rgb(255 255 255 / 8%);
+}
+.tl-all-btn[aria-pressed="true"] {
+  background: rgb(255 116 89 / 20%);
+  color: #ff9d8a;
+  font-weight: 700;
+}
+
+.tl-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 240px;
+  padding: 2px 4px 0;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+.tl-track.is-dragging {
+  cursor: grabbing;
+}
+.tl-rail {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 14%);
+  pointer-events: none;
+}
+.tl-rail-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  border-radius: 2px;
+  background: #ff7459;
+  opacity: 0;
+  transition: left 180ms ease, width 180ms ease, opacity 180ms ease;
+}
+.tl-ticks {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+}
+.tl-tick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0 1px;
+  border: 0;
+  background: transparent;
+  color: rgb(224 242 250 / 78%);
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 150ms ease, opacity 150ms ease;
+}
+.tl-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(210 236 248 / 55%);
+  border: 1.5px solid rgb(7 22 36 / 90%);
+  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.tl-num {
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tl-tick:hover:not(.is-empty) .tl-dot {
+  background: #ffffff;
+  transform: scale(1.25);
+}
+.tl-tick:hover:not(.is-empty) .tl-num {
+  color: #ffffff;
+}
+.tl-tick.is-selected .tl-dot {
+  background: #ff7459;
+  transform: scale(1.42);
+  box-shadow: 0 0 0 3px rgb(255 116 89 / 28%);
+}
+.tl-tick.is-selected .tl-num {
+  color: #ffffff;
+  font-weight: 700;
+}
+.tl-tick.is-empty {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.tl-tick.is-empty .tl-dot {
+  background: transparent;
+  border: 1px dashed rgb(255 255 255 / 55%);
+}
+
+/* 季節較淡標記（春 3–5、夏 6–8、秋 9–11、冬 12–2） */
+.tl-seasons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  border-left: 1px solid rgb(255 255 255 / 10%);
+  flex-shrink: 0;
+}
+.tl-season {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(206 232 244 / 50%);
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 150ms ease, background 150ms ease;
+}
+.tl-season:hover:not(.is-empty) {
+  color: rgb(240 250 255 / 92%);
+  background: rgb(255 255 255 / 8%);
+}
+.tl-season[aria-pressed="true"] {
+  color: #ff9d8a;
+  background: rgb(255 116 89 / 18%);
+  font-weight: 700;
+}
+.tl-season.is-empty {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.tl-hint {
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgb(255 116 89 / 16%);
+  color: #ffd7ce;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* 怎麼用氣泡：同款暮色玻璃 */
+.control-card .dock-pop-help {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  width: min(350px, calc(100vw - 28px));
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(7 22 36 / 90%);
+  box-shadow: 0 18px 44px rgb(0 6 14 / 52%);
+  backdrop-filter: blur(20px);
+}
+.dock-pop-title {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ff9d8a;
+}
+.help-list {
+  font-size: 0.8rem;
+  color: rgb(228 244 252 / 86%);
+  gap: 6px;
+}
+
+/* ---- 4. 底部海龜頭像列 (.turtle-dock) ---- */
+.turtle-dock {
+  position: absolute;
+  left: 210px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 1030;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.map-stage.has-card .turtle-dock {
+  right: 344px;
+}
+.turtle-dock-list {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 6px 8px;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(7 22 36 / 74%);
+  box-shadow:
+    0 12px 34px rgb(0 8 18 / 42%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.turtle-dock-list::-webkit-scrollbar {
+  display: none;
+}
+.dock-avatar-btn {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 44px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgb(226 244 252 / 76%);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 180ms ease, background 180ms ease, color 180ms ease, opacity 180ms ease;
+}
+.dock-avatar-btn:hover {
+  background: rgb(255 255 255 / 9%);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+.dock-avatar-ring {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--turtle-bg, rgb(255 255 255 / 14%));
+  border: 2px solid rgb(255 255 255 / 22%);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.dock-avatar-ring svg {
+  width: 30px;
+  height: 30px;
+}
+.dock-all-ring {
+  background: rgb(255 255 255 / 10%);
+  color: #d8eff8;
+}
+.dock-all-ring svg {
+  width: 17px;
+  height: 17px;
+}
+.dock-avatar-name {
+  font-size: 0.66rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.dock-avatar-btn[aria-pressed="true"] {
+  color: #ffffff;
+}
+.dock-avatar-btn[aria-pressed="true"] .dock-avatar-ring {
+  border-color: #ff7459;
+  box-shadow: 0 0 0 3px rgb(255 116 89 / 32%);
+  transform: scale(1.06);
+}
+.dock-avatar-btn[aria-pressed="true"] .dock-all-ring {
+  background: #ff7459;
+  color: #ffffff;
+}
+.dock-avatar-btn[aria-pressed="true"] .dock-avatar-name {
+  font-weight: 700;
+  color: #ffb2a2;
+}
+.dock-avatar-btn.is-away {
+  opacity: 0.4;
+}
+.dock-avatar-btn.is-away .dock-avatar-ring {
+  border-style: dashed;
+}
+
+/* ---- 5. 無資料引導卡 (.empty-state) ---- */
+.empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1040;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  width: min(360px, calc(100% - 32px));
+  padding: 20px 22px;
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(7 22 36 / 86%);
+  box-shadow: 0 20px 50px rgb(0 8 18 / 55%);
+  backdrop-filter: blur(20px);
+  color: #eef8fc;
+}
+.empty-state[hidden] {
+  display: none;
+}
+.empty-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 26%);
+}
+.empty-avatar svg {
+  width: 48px;
+  height: 48px;
+}
+.empty-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+.empty-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: rgb(216 238 248 / 78%);
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.empty-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 0;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease;
+}
+.empty-btn:hover {
+  transform: translateY(-1px);
+}
+.empty-btn-primary {
+  background: #ff7459;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgb(255 116 89 / 36%);
+}
+.empty-btn-ghost {
+  background: rgb(255 255 255 / 11%);
+  color: #eaf6fc;
+}
+
+/* ---- 6. 動畫播映精簡浮動列 (.follow-hud) ---- */
+.follow-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 90px;
+  transform: translateX(-50%);
+  z-index: 1045;
+  display: none;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(7 22 36 / 82%);
+  box-shadow: 0 10px 30px rgb(0 8 18 / 45%);
+  backdrop-filter: blur(18px);
+  color: #eef8fc;
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.follow-hud.is-on {
+  display: inline-flex;
+}
+.hud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff7459;
+  box-shadow: 0 0 10px rgb(255 116 89 / 80%);
+  animation: recPulse 1.8s ease-in-out infinite;
+}
+.follow-hud.is-paused .hud-dot {
+  animation: none;
+  opacity: 0.45;
+}
+.hud-label {
+  color: #f4fbfe;
+  font-weight: 500;
+}
+.hud-progress {
+  width: 72px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
+  overflow: hidden;
+}
+.hud-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: #ff7459;
+}
+.hud-ctrl {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  color: #eef8fc;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.hud-ctrl svg {
+  width: 12px;
+  height: 12px;
+}
+.hud-ctrl:hover {
+  background: rgb(255 255 255 / 20%);
+}
+
+/* ---- 7. 狀態列與圖例配合底部頭像列調整，避免重疊 ---- */
+.legend {
+  left: 14px;
+  bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(7 22 36 / 74%);
+  backdrop-filter: blur(16px);
+}
+.view-status,
+.fishing-note {
+  left: 14px;
+  right: auto;
+  bottom: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(7 22 36 / 68%);
+  backdrop-filter: blur(14px);
+  color: rgb(226 244 252 / 86%);
+  font-size: 0.74rem;
+  font-weight: 500;
+  max-width: min(560px, calc(100% - 96px));
+}
+.view-status {
+  top: 108px;
+}
+.fishing-note {
+  top: 138px;
+  color: rgb(255 215 190 / 88%);
+}
+
+/* ---- 8. 手機版（< 980px）：極薄兩層控制、頭像橫向捲動、地圖清楚可見 ---- */
+@media (max-width: 979px) {
+  .control-card {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    padding: 6px 8px 6px;
+    border-radius: 16px;
+    gap: 4px;
+  }
+  .hud-row-main {
+    flex-wrap: wrap;
+    gap: 5px 6px;
+  }
+  .year-seg {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 2px;
+  }
+  .year-thumb {
+    top: 2px;
+    bottom: 2px;
+    left: 0;
+  }
+  .control-card .year-btn {
+    min-height: 26px;
+    padding: 2px 0;
+    font-size: 0.72rem;
+    text-align: center;
+  }
+  .hud-sep {
+    display: none;
+  }
+  .hud-icons {
+    order: 2;
+    gap: 1px;
+  }
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+  .icon-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .layer-switches {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 14px;
+    padding-top: 3px;
+    border-top: 1px solid rgb(255 255 255 / 7%);
+  }
+  .switch-item {
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+  .switch-track {
+    width: 26px;
+    height: 15px;
+  }
+  .switch-knob {
+    width: 11px;
+    height: 11px;
+  }
+  .switch-item input:checked + .switch-track .switch-knob {
+    transform: translateX(13px);
+  }
+
+  .hud-row-timeline {
+    gap: 4px;
+    padding-top: 3px;
+  }
+  .tl-all-btn {
+    padding: 2px 6px;
+    font-size: 0.68rem;
+  }
+  .tl-track {
+    min-width: 0;
+    padding: 2px 2px 0;
+  }
+  .tl-rail {
+    left: 8px;
+    right: 8px;
+    top: 7px;
+  }
+  .tl-dot {
+    width: 6px;
+    height: 6px;
+  }
+  .tl-num {
+    font-size: 0.62rem;
+  }
+  .tl-seasons {
+    gap: 1px;
+    padding-left: 4px;
+  }
+  .tl-season {
+    padding: 2px 4px;
+    font-size: 0.65rem;
+  }
+
+  .view-status {
+    display: none;
+  }
+  .fishing-note {
+    top: auto;
+    bottom: 92px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    font-size: 0.68rem;
+    border-radius: 10px;
+  }
+
+  .turtle-dock {
+    left: 8px;
+    right: 8px;
+    bottom: 24px;
+  }
+  .map-stage.has-card .turtle-dock,
+  body.is-single-turtle .turtle-dock {
+    display: none;
+  }
+  .turtle-dock-list {
+    padding: 5px 6px;
+    gap: 2px;
+    border-radius: 15px;
+  }
+  .dock-avatar-btn {
+    min-width: 40px;
+    padding: 2px 3px;
+  }
+  .dock-avatar-ring {
+    width: 30px;
+    height: 30px;
+  }
+  .dock-avatar-ring svg {
+    width: 26px;
+    height: 26px;
+  }
+  .dock-avatar-name {
+    font-size: 0.6rem;
+  }
+
+  .follow-hud {
+    top: 122px;
+    bottom: auto;
+    padding: 5px 9px 5px 10px;
+    font-size: 0.72rem;
+    gap: 7px;
+  }
+  .hud-progress {
+    width: 48px;
+  }
+
+  /* 手機版縮放按鈕往下移，避免與頂部控制列或播映列重疊 */
+  .leaflet-top.leaflet-right {
+    top: 118px;
+    transition: top 200ms ease;
+  }
+  body[data-animation="running"] .leaflet-top.leaflet-right {
+    top: 162px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-thumb,
+  .switch-knob,
+  .tl-rail-fill {
+    transition: none !important;
+  }
+}
