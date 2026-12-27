@@ -117,3 +117,22 @@ python -m http.server 8000
   `aligned.parquet.turtle_indivs` 精確反推；exporter 因此只為這個欄位讀取既有
   `data/raw/movebank_<study_id>.parquet` 的 `individual_id` 並計算唯一值。
   其餘網站欄位仍完全取自 spec 指定的 aligned/correlation 輸入。
+
+
+## 海龜世界改版網站
+
+`web/` 改版成「海龜世界」：用年份（2015、2016、2017、2018、2019、全部）、
+季節與月份按鈕查詢，不用拖曳滑桿。可以看 12 隻蠵龜各自的路線，也可以點一隻海龜只看牠。
+
+- 海龜路線：Movebank study 1417866900（CC0），2015-07-26 至 2019-01-09，12 隻。
+  由 `src/export_turtle_world.py` 產生 `outputs/web/tracks.json`（逐日位置）。
+- 漁船作業：仍只有既有的 2017–2018 週網格，彙總成 `outputs/web/fishing_agg.json`。
+  2015、2016、2019 年沒有漁船資料，網站會直接寫明「只有海龜路線」。
+- 原本的 Spearman 結果（`summary.json`）仍是 2017–2018、8 隻的分析，沒有重算。
+- Leaflet 1.9.4 改放在 `web/vendor/leaflet/`，不依賴 CDN。
+
+重新產生網站資料：
+
+```bash
+python -m src.export_turtle_world --movebank /path/to/movebank_events.csv
+```
