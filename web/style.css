@@ -958,3 +958,5 @@ footer p { margin: 0; }
   .pill, .year-btn, .friend, .btn, .chip-toggle { transition: none; }
   .pill:hover, .year-btn:hover, .btn:hover, .pill:active, .year-btn:active, .btn:active, .friend:hover { transform: none; }
 }
+
+.turtle-marker.is-animating-hidden { visibility: hidden; }

@@ -588,6 +588,13 @@ function separateBoats() {
 }
 
 /* ---------- 路線動畫 ---------- */
+function setStationaryMarkersHidden(hidden) {
+  turtleMarkers.forEach((item) => {
+    const el = item.marker.getElement();
+    if (el) el.classList.toggle("is-animating-hidden", hidden);
+  });
+}
+
 function stopAnimation() {
   animToken += 1;
   if (animFrame) cancelAnimationFrame(animFrame);
@@ -595,6 +602,7 @@ function stopAnimation() {
   routeLayer.eachLayer((layer) => {
     if (layer._isSwimmer) routeLayer.removeLayer(layer);
   });
+  setStationaryMarkersHidden(false);
 }
 
 function pointAlong(latlngs, fraction) {
@@ -639,12 +647,20 @@ function animateRoutes(animations) {
     const look = lookOf.get(ind.id);
     const size = window.innerWidth < 700 ? 30 : 40;
     const swimmer = L.marker(latlngs[0], {
-      icon: L.divIcon({ className: "turtle-marker", html: `<span class="marker-bubble" style="background:${look.bubble}">${turtleArt(look)}</span>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] }),
-      interactive: false,
+      icon: L.divIcon({
+        className: "turtle-marker is-swimmer",
+        html: `<span class="marker-bubble" style="width:${size}px;height:${size}px;background:${look.bubble}">${turtleArt(look)}</span><span class="marker-name">${ind.name}</span>`,
+        iconSize: [Math.max(size, 56), size + 18],
+        iconAnchor: [Math.max(size, 56) / 2, size / 2],
+      }),
+      interactive: true,
       keyboard: false,
       zIndexOffset: 500,
+      title: `${ind.name} 的資料`,
+      alt: `${ind.name} 的資料`,
     }).addTo(routeLayer);
     swimmer._isSwimmer = true;
+    swimmer.on("click", () => selectTurtle(ind.id, { scroll: true }));
     swimmers.push({ swimmer, latlngs });
   });
   const start = performance.now();
@@ -659,10 +675,13 @@ function animateRoutes(animations) {
     } else {
       paths.forEach(({ el }) => { el.style.strokeDasharray = ""; el.style.strokeDashoffset = ""; });
       swimmers.forEach(({ swimmer }) => routeLayer.removeLayer(swimmer));
+      setStationaryMarkersHidden(false);
       animFrame = null;
       document.body.dataset.animation = "done";
     }
   };
+  // 游動中的海龜會暫時取代停在旁邊的圖示，避免同一隻看起來像兩隻。
+  setStationaryMarkersHidden(true);
   document.body.dataset.animation = "running";
   animFrame = requestAnimationFrame(step);
 }
