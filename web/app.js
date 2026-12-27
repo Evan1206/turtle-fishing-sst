@@ -354,9 +354,10 @@ function computeExposureModel() {
   const byId = new Map();
   tracks.individuals.forEach((ind) => {
     let days1718 = 0;
+    let refDaysTotal = 0;
     let outBboxDays = 0;
-    const aligned = { hitDays: 0, highDays: 0, sumHours: 0, maxHours: 0, uniqueCells: new Set() };
-    const ref = { hitDays: 0, highDays: 0, sumHours: 0, maxHours: 0, uniqueCells: new Set() };
+    const aligned = { hitDays: 0, highDays: 0, maxHours: 0, uniqueCells: new Set(), cellMonthHours: new Map() };
+    const ref = { hitDays: 0, highDays: 0, maxHours: 0, uniqueCells: new Set(), cellHours: new Map() };
     const dayMetrics = new Map();
 
     ind.days.forEach(([day, lat, lon]) => {
@@ -365,6 +366,7 @@ function computeExposureModel() {
       const ym = day.slice(0, 7);
       const hasAlignedMonth = Boolean(monthMaps[ym]);
       if (hasAlignedMonth) days1718 += 1;
+      else refDaysTotal += 1;
 
       if (!inBbox) {
         outBboxDays += 1;
@@ -373,23 +375,19 @@ function computeExposureModel() {
       }
 
       const k = binKey(lon, lat, g);
-      const refH = combinedGrid.get(k) || 0;
-      if (refH > 0) ref.hitDays += 1;
-      if (refH >= refP75) {
-        ref.highDays += 1;
-        ref.uniqueCells.add(k);
-      }
-      ref.sumHours += refH;
-      if (refH > ref.maxHours) ref.maxHours = refH;
-
       if (hasAlignedMonth) {
         const mh = monthMaps[ym].get(k) || 0;
-        if (mh > 0) aligned.hitDays += 1;
+        if (mh > 0) {
+          aligned.hitDays += 1;
+          const cmKey = `${ym}|${k}`;
+          if (!aligned.cellMonthHours.has(cmKey)) {
+            aligned.cellMonthHours.set(cmKey, mh);
+          }
+        }
         if (mh >= monthP75) {
           aligned.highDays += 1;
           aligned.uniqueCells.add(k);
         }
-        aligned.sumHours += mh;
         if (mh > aligned.maxHours) aligned.maxHours = mh;
         dayMetrics.set(day, {
           mode: "aligned",
@@ -397,42 +395,71 @@ function computeExposureModel() {
           high: mh >= monthP75,
           extreme: mh >= monthP90,
           ym,
+          cellKey: k,
         });
       } else {
+        const refH = combinedGrid.get(k) || 0;
+        if (refH > 0) {
+          ref.hitDays += 1;
+          if (!ref.cellHours.has(k)) {
+            ref.cellHours.set(k, refH);
+          }
+        }
+        if (refH >= refP75) {
+          ref.highDays += 1;
+          ref.uniqueCells.add(k);
+        }
+        if (refH > ref.maxHours) ref.maxHours = refH;
         dayMetrics.set(day, {
           mode: "ref",
           hours: refH,
           high: refH >= refP75,
           extreme: refH >= refP90,
           ym,
+          cellKey: k,
         });
       }
     });
+
+    let alignedDedupHours = 0;
+    aligned.cellMonthHours.forEach((h) => { alignedDedupHours += h; });
+    let refDedupHours = 0;
+    ref.cellHours.forEach((h) => { refDedupHours += h; });
 
     byId.set(ind.id, {
       ind,
       totalDays: ind.days.length,
       days1718,
+      refDaysTotal,
       outBboxDays,
       aligned: {
         hitDays: aligned.hitDays,
         highDays: aligned.highDays,
         uniqueHighCells: aligned.uniqueCells.size,
-        sumHours: aligned.sumHours,
+        uniqueCellMonths: aligned.cellMonthHours.size,
+        sumHours: alignedDedupHours,
         maxHours: aligned.maxHours,
       },
       ref: {
         hitDays: ref.hitDays,
         highDays: ref.highDays,
         uniqueHighCells: ref.uniqueCells.size,
-        sumHours: ref.sumHours,
+        sumHours: refDedupHours,
         maxHours: ref.maxHours,
       },
       dayMetrics,
     });
   });
 
-  exposureModel = { monthP75, monthP90, refP75, refP90, byId };
+  exposureModel = {
+    monthP75,
+    monthP90,
+    refP75,
+    refP90,
+    combinedCellCount: combinedGrid.size,
+    monthCellMonthCount: monthVals.length,
+    byId,
+  };
 }
 
 function exposureTooltip(ind, d, m) {
@@ -481,10 +508,18 @@ function drawExposureRuns(ind, seg) {
     if (latlngs.length >= 2) {
       const startDay = run.items[0].d[0];
       const endDay = run.items[run.items.length - 1].d[0];
-      const sumH = run.items.reduce((s, x) => s + x.m.hours, 0);
+      const seenCm = new Map();
+      if (isAligned) {
+        run.items.forEach((x) => {
+          const cmKey = `${x.m.ym}|${x.m.cellKey}`;
+          if (!seenCm.has(cmKey)) seenCm.set(cmKey, x.m.hours);
+        });
+      }
+      let dedupRunH = 0;
+      seenCm.forEach((h) => { dedupRunH += h; });
       const runTip = isAligned
-        ? `<strong>${ind.name} · 同月高密度暴露航段</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天）<br>累計遇船：${Math.round(sumH).toLocaleString("zh-TW")} 小時（峰值 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時／月）`
-        : `<strong>${ind.name} · 跨年空間參考航段（非同期）</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天）<br>對照 2017–2018 兩年合計熱區（峰值 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時）`;
+        ? `<strong>${ind.name} · 同月高密度暴露航段</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天，${seenCm.size} 個格·月）<br>所在網格同月作業合計（不重複）：${Math.round(dedupRunH).toLocaleString("zh-TW")} 小時（峰值 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時／格·月）`
+        : `<strong>${ind.name} · 跨年空間參考航段（非同期）</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天）<br>對照 2017–2018 兩年合計熱區（峰值 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時／格）`;
 
       L.polyline(latlngs, {
         color: "#ffffff",
@@ -559,7 +594,9 @@ function populateExposureFindings() {
     const alignedHoursText = hasAligned
       ? `${Math.round(r.aligned.sumHours).toLocaleString("zh-TW")} h`
       : `<span class="exp-na">—</span>`;
-    const refDaysText = `${r.ref.highDays} 天<small>（${r.ref.uniqueHighCells} 格）</small>`;
+    const refDaysText = r.refDaysTotal > 0
+      ? `${r.ref.highDays} 天<small>（${r.ref.uniqueHighCells} 格）</small>`
+      : `<span class="exp-na">無非同期定位</span>`;
     const yearsSpan = `${r.ind.start.slice(0, 4)}–${r.ind.end.slice(0, 4)}`;
 
     tr.innerHTML = `
@@ -1213,18 +1250,24 @@ function updateInfoCard(shownIds) {
     const exp = exposureModel.byId.get(ind.id);
     if (exp) {
       const hasAligned = exp.days1718 > 0;
+      const hasRef = exp.refDaysTotal > 0;
       document.querySelector("#info-exp-aligned-days").textContent = hasAligned
         ? `${exp.aligned.highDays} 天（${exp.aligned.uniqueHighCells} 格）`
         : "無同期漁船資料";
       document.querySelector("#info-exp-aligned-hours").textContent = hasAligned
         ? `${Math.round(exp.aligned.sumHours).toLocaleString("zh-TW")} 小時`
         : "—";
-      document.querySelector("#info-exp-ref-days").textContent = `${exp.ref.highDays} 天（${exp.ref.uniqueHighCells} 格）`;
+      document.querySelector("#info-exp-ref-days").textContent = hasRef
+        ? `${exp.ref.highDays} 天（${exp.ref.uniqueHighCells} 格）`
+        : "無非同期定位";
       const notes = [];
       if (hasAligned) {
-        notes.push(`2017–2018 同月對齊共 ${exp.days1718} 天，高密度門檻 ≥ ${exposureModel.monthP75.toFixed(1)} 小時／格·月（P75）。`);
+        notes.push(`2017–2018 同月對齊共 ${exp.days1718} 天，高密度門檻 ≥ ${exposureModel.monthP75.toFixed(1)} 小時／格·月（P75）；同月網格作業時數為該海龜所在網格之當月作業小時合計，同一格同一月只算一次。`);
+        if (hasRef) {
+          notes.push(`另有 ${exp.refDaysTotal} 天非同期定位，跨年參考僅計此非同期日（對照 2017–2018 合計 ≥ ${exposureModel.refP75.toFixed(1)} 小時／格）。`);
+        }
       } else {
-        notes.push(`此個體僅於 ${ind.start.slice(0, 4)}–${ind.end.slice(0, 4)} 追蹤，無同期漁船資料；跨年參考以 2017–2018 合計 P75（≥ ${exposureModel.refP75.toFixed(1)} 小時）計算，非同時發生。`);
+        notes.push(`此個體僅於 ${ind.start.slice(0, 4)}–${ind.end.slice(0, 4)} 追蹤（非同期定位共 ${exp.refDaysTotal} 天），無同期漁船資料；跨年參考以 2017–2018 合計 P75（≥ ${exposureModel.refP75.toFixed(1)} 小時／格）計算，非同時發生。`);
       }
       if (exp.outBboxDays > 0) {
         notes.push(`另有 ${exp.outBboxDays} 天游出 180°E 漁船資料範圍外。`);
@@ -1306,11 +1349,13 @@ function buildFriendCards() {
     let badgeHtml = "";
     if (exp) {
       if (exp.days1718 > 0 && exp.aligned.highDays > 0) {
-        badgeHtml = `<span class="friend-badge is-high">同月高密度 ${exp.aligned.highDays} 天 · ${Math.round(exp.aligned.sumHours).toLocaleString("zh-TW")}h</span>`;
+        badgeHtml = `<span class="friend-badge is-high">同月高密度 ${exp.aligned.highDays} 天 · 格·月 ${Math.round(exp.aligned.sumHours).toLocaleString("zh-TW")}h</span>`;
+      } else if (exp.days1718 > 0 && exp.refDaysTotal > 0) {
+        badgeHtml = `<span class="friend-badge is-ref">17–18 同月 0 天 · 非同期參考 ${exp.ref.highDays} 天</span>`;
       } else if (exp.days1718 > 0) {
         badgeHtml = `<span class="friend-badge is-zero">17–18 同月高密度 0 天</span>`;
       } else {
-        badgeHtml = `<span class="friend-badge is-ref">無同期資料 · 參考 ${exp.ref.highDays} 天</span>`;
+        badgeHtml = `<span class="friend-badge is-ref">無同期資料 · 非同期參考 ${exp.ref.highDays} 天</span>`;
       }
     }
     b.innerHTML = `
