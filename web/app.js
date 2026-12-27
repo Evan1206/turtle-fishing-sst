@@ -48,10 +48,12 @@ const map = L.map("map", {
   center: [32, 150],
   zoom: 4,
   minZoom: 2,
-  maxZoom: 9,
-  zoomControl: true,
+  maxZoom: 11,
+  zoomControl: false,
   worldCopyJump: false,
 });
+
+L.control.zoom({ position: "topright" }).addTo(map);
 
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}", {
   attribution: "底圖：Esri, GEBCO, NOAA, National Geographic",
@@ -61,6 +63,7 @@ L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Oc
 const fishingLayer = L.layerGroup().addTo(map);
 const boatLayer = L.layerGroup().addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
+const leaderLayer = L.layerGroup().addTo(map);
 
 const loadingState = document.querySelector("#loading-state");
 const viewStatus = document.querySelector("#view-status");
@@ -213,8 +216,11 @@ function fishingColor(value, max) {
 }
 
 /* 在漁船作業比較多的地方放幾艘裝飾小船。小船只是裝飾，不代表船的數量。 */
+const boatMarkers = [];
+
 function decorateBoats(cells, g) {
   boatLayer.clearLayers();
+  boatMarkers.length = 0;
   const sorted = cells.filter((c) => c[2] > 0).sort((a, b) => b[2] - a[2]);
   const picked = [];
   const minSep = 7; // 度
@@ -225,12 +231,14 @@ function decorateBoats(cells, g) {
   }
   const size = window.innerWidth < 700 ? 30 : 40;
   picked.forEach(([lon, lat]) => {
-    L.marker([lat + g / 2, lon + g / 2], {
+    const latlng = [lat + g / 2, lon + g / 2];
+    const marker = L.marker(latlng, {
       icon: L.divIcon({ className: "boat-marker", html: boatArt(), iconSize: [size, size * 0.8], iconAnchor: [size / 2, size * 0.4] }),
       interactive: false,
       keyboard: false,
       zIndexOffset: -100,
     }).addTo(boatLayer);
+    boatMarkers.push({ marker, latlng, size });
   });
 }
 
@@ -274,9 +282,11 @@ function renderFishing() {
 /* ---------- 海龜路線 ---------- */
 function markerSize() {
   const mobile = window.innerWidth < 700;
-  if (state.turtle !== "all") return mobile ? 46 : 56;
-  return mobile ? 28 : 38;
+  if (state.turtle !== "all") return mobile ? 52 : 60;
+  return mobile ? 44 : 48;
 }
+
+const turtleMarkers = [];
 
 function turtleMarker(ind, latlng, { selected = false } = {}) {
   const look = lookOf.get(ind.id);
@@ -284,9 +294,9 @@ function turtleMarker(ind, latlng, { selected = false } = {}) {
   const marker = L.marker(latlng, {
     icon: L.divIcon({
       className: `turtle-marker${selected ? " is-selected" : ""}`,
-      html: `<span class="marker-bubble" style="background:${look.bubble}">${turtleArt(look)}</span>`,
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
+      html: `<span class="marker-bubble" style="width:${size}px;height:${size}px;background:${look.bubble}">${turtleArt(look)}</span><span class="marker-name">${ind.name}</span>`,
+      iconSize: [Math.max(size, 56), size + 18],
+      iconAnchor: [Math.max(size, 56) / 2, size / 2],
     }),
     riseOnHover: true,
     keyboard: true,
@@ -299,6 +309,8 @@ function turtleMarker(ind, latlng, { selected = false } = {}) {
 
 function renderRoutes() {
   routeLayer.clearLayers();
+  leaderLayer.clearLayers();
+  turtleMarkers.length = 0;
   const bounds = [];
   const shown = [];
   const animations = [];
@@ -330,13 +342,167 @@ function renderRoutes() {
     });
     if (longest) animations.push({ ind, ...longest });
     if (last) {
-      turtleMarker(ind, [last[1], last[2]], { selected: state.turtle === ind.id })
+      const marker = turtleMarker(ind, [last[1], last[2]], { selected: state.turtle === ind.id })
         .bindTooltip(`${ind.name}<br>最後位置 ${last[0]}<br>點一下看資料`, { className: "turtle-tip" })
         .addTo(routeLayer);
+      turtleMarkers.push({ marker, ind, trueLatLng: L.latLng(last[1], last[2]), size: markerSize() });
     }
     shown.push({ ind });
   });
   return { bounds, shown, animations };
+}
+
+
+/* ---------- 重疊的海龜圖示稍微移開 ----------
+   路線和真正的最後位置不動。圖示若疊在一起，就排開，並用虛線連回真正的最後位置。 */
+function spreadMarkers() {
+  leaderLayer.clearLayers();
+  if (!map.hasLayer(routeLayer) || !turtleMarkers.length) {
+    separateBoats();
+    updateOffsetNote();
+    return;
+  }
+  const pts = turtleMarkers.map((item) => {
+    item.marker.setLatLng(item.trueLatLng);
+    const p = map.latLngToContainerPoint(item.trueLatLng);
+    return { item, x: p.x, y: p.y, ox: p.x, oy: p.y, size: item.size };
+  });
+  const n = pts.length;
+  const parent = pts.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const needOf = (a, b) => (a.size + b.size) / 2 + 12;
+  for (let i = 0; i < n; i += 1) {
+    for (let j = i + 1; j < n; j += 1) {
+      if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < needOf(pts[i], pts[j])) {
+        parent[find(i)] = find(j);
+      }
+    }
+  }
+  const groups = new Map();
+  pts.forEach((pt, i) => {
+    const root = find(i);
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root).push(pt);
+  });
+  groups.forEach((group) => {
+    if (group.length < 2) return;
+    const cx = group.reduce((sum, pt) => sum + pt.x, 0) / group.length;
+    const cy = group.reduce((sum, pt) => sum + pt.y, 0) / group.length;
+    const size = Math.max(...group.map((pt) => pt.size));
+    const gap = size + 18;
+    const k = group.length;
+    const radius = Math.max(gap * 0.75, k === 2 ? gap / 2 : gap / (2 * Math.sin(Math.PI / k)));
+    group.forEach((pt, idx) => {
+      const ang = -Math.PI / 2 + (2 * Math.PI * idx) / k;
+      pt.ox = cx + Math.cos(ang) * radius;
+      pt.oy = cy + Math.sin(ang) * radius;
+    });
+  });
+  for (let iter = 0; iter < 80; iter += 1) {
+    let moved = false;
+    for (let i = 0; i < n; i += 1) {
+      for (let j = i + 1; j < n; j += 1) {
+        let dx = pts[j].ox - pts[i].ox;
+        let dy = pts[j].oy - pts[i].oy;
+        let d = Math.hypot(dx, dy);
+        const need = needOf(pts[i], pts[j]) + 6;
+        if (d < need) {
+          if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+          const push = (need - d) / 2;
+          const ux = dx / d;
+          const uy = dy / d;
+          pts[i].ox -= ux * push;
+          pts[i].oy -= uy * push;
+          pts[j].ox += ux * push;
+          pts[j].oy += uy * push;
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  const mapSize = map.getSize();
+  const pad = 46;
+  pts.forEach((pt) => {
+    pt.ox = Math.min(mapSize.x - pad, Math.max(pad, pt.ox));
+    pt.oy = Math.min(mapSize.y - pad - 16, Math.max(pad, pt.oy));
+    // 右上角是縮放按鈕，圖示不要壓在上面。
+    if (pt.ox > mapSize.x - 78 && pt.oy < 96) {
+      pt.ox = mapSize.x - 86;
+      pt.oy = Math.max(pt.oy, 108);
+    }
+  });
+  pts.forEach((pt) => {
+    const dist = Math.hypot(pt.ox - pt.x, pt.oy - pt.y);
+    const el = pt.item.marker.getElement();
+    if (dist < 3) {
+      pt.item.marker.setLatLng(pt.item.trueLatLng);
+      if (el) el.classList.remove("is-spread");
+      return;
+    }
+    const shown = map.containerPointToLatLng([pt.ox, pt.oy]);
+    pt.item.marker.setLatLng(shown);
+    if (el) el.classList.add("is-spread");
+    const look = lookOf.get(pt.item.ind.id);
+    L.polyline([pt.item.trueLatLng, shown], {
+      color: "#6b5344",
+      weight: 1.6,
+      opacity: 0.75,
+      dashArray: "3 4",
+      interactive: false,
+    }).addTo(leaderLayer);
+    L.circleMarker(pt.item.trueLatLng, {
+      radius: 4,
+      color: "#fff",
+      weight: 1.5,
+      fillColor: look.shellDark,
+      fillOpacity: 1,
+      interactive: false,
+    }).addTo(leaderLayer);
+  });
+  separateBoats();
+  updateOffsetNote();
+}
+
+function updateOffsetNote() {
+  const note = document.querySelector("#legend-offset");
+  if (!note) return;
+  const any = turtleMarkers.some((item) => item.marker.getElement()?.classList.contains("is-spread"));
+  note.hidden = !any || !map.hasLayer(routeLayer);
+}
+
+/* 裝飾小船若壓在海龜圖示上，就挪到旁邊；小船本來就不代表位置或數量。 */
+function separateBoats() {
+  if (!boatMarkers.length || !map.hasLayer(boatLayer)) return;
+  const turtlePts = turtleMarkers
+    .filter((item) => routeLayer.hasLayer(item.marker))
+    .map((item) => {
+      const pt = map.latLngToContainerPoint(item.marker.getLatLng());
+      return { x: pt.x, y: pt.y, size: item.size };
+    });
+  const mapSize = map.getSize();
+  boatMarkers.forEach((boat) => {
+    boat.marker.setLatLng(boat.latlng);
+    boat.marker.setOpacity(0.92);
+    const origin = map.latLngToContainerPoint(boat.latlng);
+    const hits = (x, y) => turtlePts.some((t) => Math.hypot(t.x - x, t.y - y) < (t.size + boat.size) / 2 + 12);
+    const inside = (x, y) => x > 18 && x < mapSize.x - 18 && y > 18 && y < mapSize.y - 18;
+    if (!hits(origin.x, origin.y)) return;
+    let placed = false;
+    for (const dist of [46, 64, 84, 108, 132]) {
+      for (let a = 0; a < 16 && !placed; a += 1) {
+        const ang = (a / 16) * Math.PI * 2;
+        const x = origin.x + Math.cos(ang) * dist;
+        const y = origin.y + Math.sin(ang) * dist;
+        if (inside(x, y) && !hits(x, y)) {
+          boat.marker.setLatLng(map.containerPointToLatLng([x, y]));
+          placed = true;
+        }
+      }
+      if (placed) break;
+    }
+    if (!placed) boat.marker.setOpacity(0);
+  });
 }
 
 /* ---------- 路線動畫 ---------- */
@@ -420,6 +586,11 @@ function animateRoutes(animations) {
 }
 
 let lastAnimations = [];
+let statusBase = "";
+let fishingScope = "";
+let fishingAvailable = false;
+let fishingWanted = true;
+
 
 function render({ fit = true, animate = true } = {}) {
   const fishingInfo = renderFishing();
@@ -433,16 +604,26 @@ function render({ fit = true, animate = true } = {}) {
   let text = `${periodLabel()}：`;
   if (!shown.length) text += state.turtle === "all" ? "這段期間沒有海龜定位紀錄。" : "這段期間沒有這隻海龜的定位紀錄。";
   else text += `有 ${shown.length} 隻海龜的路線（${names.join("、")}）。`;
-  if (fishingInfo.available) text += `底色是${fishingInfo.scope}的漁船作業。`;
-  viewStatus.textContent = text;
+  statusBase = text;
+  fishingScope = fishingInfo.available ? fishingInfo.scope : "";
+  fishingAvailable = !!fishingInfo.available;
 
   updateFriendCards(new Set(shown.map((s) => s.ind.id)));
   updateInfoCard(new Set(shown.map((s) => s.ind.id)));
 
+  syncFishingControl();
   if (fit && bounds.length) {
     map.invalidateSize({ animate: false });
-    map.fitBounds(L.latLngBounds(bounds).pad(0.12), { animate: false, maxZoom: 7 });
+    const box = L.latLngBounds(bounds);
+    const span = Math.max(
+      Math.abs(box.getNorth() - box.getSouth()),
+      Math.abs(box.getEast() - box.getWest()),
+    );
+    // 短路線（例如 2019 年的 Oki-8）要放大到路線本身看得見，不要停在太大的範圍。
+    const maxZoom = span < 1.2 ? 10 : span < 4 ? 8 : 7;
+    map.fitBounds(box.pad(span < 1.2 ? 0.8 : 0.16), { animate: false, maxZoom });
   }
+  spreadMarkers();
   if (animate) animateRoutes(animations);
   else stopAnimation();
 }
@@ -515,11 +696,11 @@ function buildMonthButtons() {
     box.appendChild(b);
   };
   mk("all", state.year === "all" ? "所有月份" : "整年");
-  SEASONS.forEach((s) => mk(s.key, s.label));
   const monthsWithData = new Set();
   tracks.individuals.forEach((ind) => ind.days.forEach((d) => {
     if (state.year === "all" || d[0].startsWith(state.year)) monthsWithData.add(monthOf(d[0]));
   }));
+  SEASONS.forEach((season) => mk(season.key, season.label, !season.months.some((m) => monthsWithData.has(m))));
   for (let m = 1; m <= 12; m += 1) mk(`m${String(m).padStart(2, "0")}`, `${m} 月`, !monthsWithData.has(m));
 }
 
@@ -562,7 +743,7 @@ function buildFriendCards() {
       <span class="friend-avatar" style="background:${look.bubble}">${turtleArt(look)}</span>
       <span>
         <span class="friend-name">${ind.name}</span>
-        <span class="friend-meta">${ind.release_area}<br>${ind.start} 至<br>${ind.end}</span>
+        <span class="friend-meta">${ind.release_area}<br><span class="friend-dates"><span>${ind.start}</span><span>至 ${ind.end}</span></span></span>
       </span>`;
     b.addEventListener("click", () => selectTurtle(ind.id, { scroll: true }));
     grid.appendChild(b);
@@ -584,8 +765,7 @@ function selectTurtle(id, { scroll = false } = {}) {
   render();
   setTimeout(() => map.invalidateSize({ animate: false }), 50);
   if (scroll && id !== "all") {
-    const target = window.innerWidth < 980 ? infoCard : document.querySelector(".map-card");
-    target.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
+    document.querySelector(".map-card").scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
   }
 }
 
@@ -640,6 +820,7 @@ async function loadData() {
     placeArt("#guide-turtle", 6);
     placeArt("#footer-turtle", 7);
 
+    placeInfoCard();
     setupYearButtons();
     buildMonthButtons();
     buildTurtleButtons();
@@ -657,17 +838,76 @@ async function loadData() {
   }
 }
 
+
+function applyFishingLayers() {
+  const show = fishingAvailable && fishingWanted;
+  if (show) {
+    fishingLayer.addTo(map);
+    boatLayer.addTo(map);
+  } else {
+    fishingLayer.remove();
+    boatLayer.remove();
+  }
+}
+
+function syncFishingControl() {
+  const label = fishingToggle.closest("label");
+  if (!fishingAvailable) {
+    fishingToggle.checked = false;
+    fishingToggle.disabled = true;
+    label.classList.add("is-disabled");
+    label.title = "這段期間沒有漁船作業資料。漁船資料只有 2017–2018 年。";
+  } else {
+    fishingToggle.disabled = false;
+    label.classList.remove("is-disabled");
+    label.title = "";
+    fishingToggle.checked = fishingWanted;
+  }
+  applyFishingLayers();
+  updateFishingCopy();
+}
+
+function updateFishingCopy() {
+  const legendFishing = document.querySelector("#legend-fishing");
+  const shown = fishingAvailable && fishingWanted;
+  legendFishing.hidden = !shown;
+  let extra = "";
+  if (fishingAvailable && fishingWanted) extra = `底色是${fishingScope}的漁船作業。`;
+  else if (fishingAvailable && !fishingWanted) extra = "漁船作業圖層已關閉，目前只顯示海龜路線。";
+  viewStatus.textContent = statusBase + extra;
+}
+
+L.DomEvent.disableClickPropagation(infoCard);
+L.DomEvent.disableScrollPropagation(infoCard);
+
+function placeInfoCard() {
+  const mapEl = document.querySelector("#map");
+  const mobile = window.innerWidth < 980;
+  if (mobile && infoCard.parentElement !== mapEl) mapEl.appendChild(infoCard);
+  if (!mobile && infoCard.parentElement !== mapStage) mapStage.appendChild(infoCard);
+}
+
 routesToggle.addEventListener("change", () => {
-  if (routesToggle.checked) routeLayer.addTo(map);
-  else { stopAnimation(); routeLayer.remove(); }
+  if (routesToggle.checked) {
+    routeLayer.addTo(map);
+    leaderLayer.addTo(map);
+    spreadMarkers();
+  } else {
+    stopAnimation();
+    routeLayer.remove();
+    leaderLayer.remove();
+  }
 });
 
 fishingToggle.addEventListener("change", () => {
-  if (fishingToggle.checked) {
-    fishingLayer.addTo(map);
-    if (fishingCells()) boatLayer.addTo(map);
-  } else { fishingLayer.remove(); boatLayer.remove(); }
+  if (fishingToggle.disabled) return;
+  fishingWanted = fishingToggle.checked;
+  applyFishingLayers();
+  updateFishingCopy();
+  separateBoats();
 });
+
+map.on("zoomend", () => spreadMarkers());
 
 document.querySelector("#replay-btn").addEventListener("click", () => animateRoutes(lastAnimations));
 document.querySelector("#info-close").addEventListener("click", () => selectTurtle("all"));
@@ -675,5 +915,9 @@ document.querySelector("#info-all").addEventListener("click", () => selectTurtle
 
 loadData();
 
-const resizeObserver = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+const resizeObserver = new ResizeObserver(() => {
+  map.invalidateSize({ animate: false });
+  spreadMarkers();
+});
 resizeObserver.observe(document.querySelector("#map"));
+window.addEventListener("resize", () => placeInfoCard());
