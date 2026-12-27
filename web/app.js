@@ -449,6 +449,12 @@ function computeExposureModel() {
       },
       dayMetrics,
     });
+    const rec = byId.get(ind.id);
+    const fullRuns = splitExposureRuns(ind.days, rec);
+    rec.runs = {
+      aligned: summarizeExposureRuns(fullRuns, "aligned"),
+      ref: summarizeExposureRuns(fullRuns, "ref"),
+    };
   });
 
   exposureModel = {
@@ -475,13 +481,9 @@ function exposureTooltip(ind, d, m) {
   return `<strong>${ind.name}</strong> · ${d[0]}<br>2017–2018 兩年合計參考：${Math.round(m.hours).toLocaleString("zh-TW")} 小時／格<br>${tag}（非同期空間參考，非同時發生）`;
 }
 
-function drawExposureRuns(ind, seg) {
-  if (!exposureModel) return;
-  const exp = exposureModel.byId.get(ind.id);
-  if (!exp) return;
-  const isSingle = state.turtle !== "all";
-
-  // 將連續高密度日切分成航段（區分 aligned 同月對齊 與 ref 跨年空間參考）
+// 將連續高密度日切分成航段（區分 aligned 同月對齊 與 ref 跨年空間參考）
+// 地圖畫線與資料卡「連續高暴露航段」共用這一套判斷。
+function splitExposureRuns(seg, exp) {
   const runs = [];
   let cur = null;
   seg.forEach((d) => {
@@ -499,6 +501,25 @@ function drawExposureRuns(ind, seg) {
     }
   });
   if (cur) runs.push(cur);
+  return runs;
+}
+
+// 連續高暴露航段：同一模式（同月對齊／跨年參考）下，至少連續 2 個定位日都落在高密度網格。
+function summarizeExposureRuns(runs, mode) {
+  const multi = runs.filter((r) => r.mode === mode && r.items.length >= 2);
+  return {
+    count: multi.length,
+    longest: multi.reduce((mx, r) => Math.max(mx, r.items.length), 0),
+  };
+}
+
+function drawExposureRuns(ind, seg) {
+  if (!exposureModel) return;
+  const exp = exposureModel.byId.get(ind.id);
+  if (!exp) return;
+  const isSingle = state.turtle !== "all";
+
+  const runs = splitExposureRuns(seg, exp);
 
   runs.forEach((run) => {
     const isAligned = run.mode === "aligned";
@@ -1260,6 +1281,36 @@ function updateInfoCard(shownIds) {
       document.querySelector("#info-exp-ref-days").textContent = hasRef
         ? `${exp.ref.highDays} 天（${exp.ref.uniqueHighCells} 格）`
         : "無非同期定位";
+
+      // 高密度網格命中次數：一次＝一個定位日落在高密度網格
+      const hitsEl = document.querySelector("#info-exp-hits");
+      const hitsLabel = document.querySelector("#info-exp-hits-label");
+      if (hasAligned) {
+        hitsLabel.textContent = "高密度網格命中次數（同月）";
+        hitsEl.textContent = `${exp.aligned.highDays} 次（${exp.aligned.uniqueHighCells} 格）`;
+      } else {
+        hitsLabel.textContent = "高密度網格命中次數（跨年空間參考）";
+        hitsEl.textContent = `${exp.ref.highDays} 次（${exp.ref.uniqueHighCells} 格，非同期）`;
+      }
+
+      // 暴露比例＝高密度定位日 ÷ 分母定位日
+      const ratioEl = document.querySelector("#info-exp-ratio");
+      const ratioLabel = document.querySelector("#info-exp-ratio-label");
+      const pct = (n, d) => (d > 0 ? `${((100 * n) / d).toFixed(1)}%` : "—");
+      if (hasAligned) {
+        ratioLabel.textContent = "暴露比例（同月）";
+        ratioEl.textContent = `${pct(exp.aligned.highDays, exp.days1718)}（${exp.aligned.highDays} ÷ ${exp.days1718} 天；分母＝2017–2018 同月對齊定位日）`;
+      } else {
+        ratioLabel.textContent = "暴露比例（跨年空間參考，非同期）";
+        ratioEl.textContent = `${pct(exp.ref.highDays, exp.totalDays)}（${exp.ref.highDays} ÷ ${exp.totalDays} 天；分母＝該個體全部定位日）`;
+      }
+
+      // 連續高暴露航段：同月對齊與跨年參考分開顯示
+      const runText = (sum) => (sum.count > 0 ? `有，${sum.count} 段，最長 ${sum.longest} 天` : "無");
+      const runLines = [];
+      if (hasAligned) runLines.push(`同月對齊：${runText(exp.runs.aligned)}`);
+      if (hasRef) runLines.push(`跨年參考（非同期）：${runText(exp.runs.ref)}`);
+      document.querySelector("#info-exp-runs").textContent = runLines.join("\n") || "無";
       const notes = [];
       if (hasAligned) {
         notes.push(`2017–2018 同月對齊共 ${exp.days1718} 天，高密度門檻 ≥ ${exposureModel.monthP75.toFixed(1)} 小時／格·月（P75）；同月網格作業時數為該海龜所在網格之當月作業小時合計，同一格同一月只算一次。`);

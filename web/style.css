@@ -2709,3 +2709,112 @@ body.is-single-turtle .mask-rim {
     font-size: 0.7rem;
   }
 }
+
+/* ---------- 資料卡新增暴露指標與圖例深淺說明 ---------- */
+.info-exp-list .info-exp-new {
+  padding-top: 4px;
+  border-top: 1px dashed #f6c7bc;
+}
+.info-exp-list .info-exp-new dt { color: #a7261c; }
+.info-exp-list .info-exp-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+}
+.info-exp-list .info-exp-stack dd {
+  text-align: left;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.info-exp-list #info-exp-runs { white-space: pre-line; }
+.info-exp-def {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.legend-exp-depth {
+  display: block;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+.legend-dots {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.legend-dots b {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 12%);
+}
+.legend-dots b:first-child { background: #e54834; }
+.legend-dots b:last-child { background: #9e1c16; }
+@media (max-width: 979px) {
+  .legend-exposure { grid-column: 1 / -1; }
+  #map > .info-card .info-exp-stack dd { font-size: 0.72rem; }
+  #map > .info-card .info-exp-def { font-size: 0.68rem; }
+}
+
+/* 圖例深淺說明：不受 .legend-fine 隱藏規則影響 */
+.legend .legend-exp-depth {
+  display: block;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #d5eef6;
+}
+/* 手機原本隱藏圖例：改放在地圖下方，讓手機也看得到高密度航段圖例 */
+@media (max-width: 979px) {
+  .map-wrap {
+    display: flex;
+    flex-direction: column;
+  }
+  .map-wrap > .legend {
+    display: grid;
+    position: static;
+    order: 2;
+    width: auto;
+    max-height: none;
+    margin: 8px;
+    padding: 10px 12px;
+    grid-template-columns: 1fr 1fr;
+    box-shadow: none;
+  }
+  .map-wrap > .legend .legend-route {
+    border-top: 0;
+    border-left: 2px dashed rgb(213 238 246 / 38%);
+    padding-top: 0;
+    padding-left: 8px;
+  }
+  .map-wrap > .legend .legend-exposure {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 手機圖例放在地圖下方：地圖縮短讓圖例完整露出，資料範圍說明改到圖例下方 */
+@media (max-width: 979px) {
+  .map-wrap > #map {
+    height: calc(100% - 312px) !important;
+    min-height: 0 !important;
+    flex: 0 0 auto;
+  }
+  .map-wrap > .legend {
+    overflow: visible;
+    margin: 8px 8px 4px;
+  }
+  .map-wrap > .fishing-note {
+    position: static;
+    order: 3;
+    margin: 0 8px 8px;
+  }
+}
+@media (max-width: 979px) {
+  .map-card .fishing-note {
+    top: auto !important;
+    bottom: 322px !important;
+  }
+}

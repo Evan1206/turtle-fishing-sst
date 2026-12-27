@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=18">
+    <link rel="stylesheet" href="./style.css?v=19">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -311,6 +311,7 @@
                 <strong class="legend-title">高密度漁船暴露航段</strong>
                 <span class="legend-exp-item"><i class="legend-line legend-line-aligned" aria-hidden="true"></i>紅粗線／紅點＝2017–2018 同月前 25%（≥ 30.4h／格·月）</span>
                 <span class="legend-exp-item"><i class="legend-line legend-line-ref" aria-hidden="true"></i>橘虛線＝非同期空間參考（對照 2017–2018 合計 ≥ 153.7h）</span>
+                <span class="legend-exp-depth"><i class="legend-dots" aria-hidden="true"><b></b><b></b></i>紅點顏色越深 = 該段路徑經過的漁船作業密度越高（深紅＝前 10%，≥ 132.4 小時／格·月）。變深的是紅點，航段線本身不依密度變色。</span>
               </div>
             </div>
 
@@ -346,7 +347,11 @@
                 <div><dt>同月高密度天數（17–18）</dt><dd id="info-exp-aligned-days">—</dd></div>
                 <div><dt>同月所在網格作業時數（不重複）</dt><dd id="info-exp-aligned-hours">—</dd></div>
                 <div><dt>跨年參考高密度天數（非同期日）</dt><dd id="info-exp-ref-days">—</dd></div>
+                <div class="info-exp-new"><dt id="info-exp-hits-label">高密度網格命中次數</dt><dd id="info-exp-hits">—</dd></div>
+                <div class="info-exp-new info-exp-stack"><dt id="info-exp-ratio-label">暴露比例</dt><dd id="info-exp-ratio">—</dd></div>
+                <div class="info-exp-new info-exp-stack"><dt>是否有連續高暴露航段</dt><dd id="info-exp-runs">—</dd></div>
               </dl>
+              <p class="info-exp-def">命中次數＝落在高密度網格（前 25%）的定位日數。連續高暴露航段＝至少連續 2 個定位日都落在高密度網格；同月對齊與跨年參考分開計算。</p>
               <p class="info-exp-note" id="info-exp-note"></p>
             </div>
             <p class="info-reason" id="info-reason"></p>
@@ -373,8 +378,9 @@
           <p class="section-kicker">探索性暴露分析 · 12 隻海龜歷史航段</p>
           <h2 id="finding-title">哪些海龜的歷史航段，曾經過漁船高密度作業區？</h2>
           <p class="finding-plain">
-            <strong>雖然整體空間相關性不高，但仍有部分個體在特定時期暴露於較高漁船密度區域。</strong>
-            本頁不再以整體相關係數作為主要結論，而是直接標出這 12 隻海龜歷史路徑中，曾經經過漁船作業密集網格的航段與暴露指標。
+            我們用 12 隻日本蠵龜 2015–2019 年的歷史路徑，疊上 2017–2018 年漁船作業熱區，標出它們曾經經過漁船活動相對密集的航段。
+            <strong>整體空間相關性不高，但仍有部分海龜在特定時期進入較高密度區域。</strong>
+            以下列出暴露程度相對較高的個體與航段。
           </p>
           <p class="finding-sub" id="exposure-summary-text">
             正在從追蹤與漁船網格資料計算各個體暴露指標…
@@ -432,7 +438,8 @@
             <li><strong>樣本有限，無法代表整個族群。</strong>全資料僅 12 隻日本蠵龜，其中僅 8 隻在 2017–2018 年具有同期漁船資料。</li>
             <li><strong>時間未完全對齊。</strong>漁船資料僅涵蓋 2017–2018 年；2015、2016、2019 年的橘色虛線僅對照 2017–2018 合計熱區作空間參考，<strong>不代表海龜與漁船同時出現</strong>。</li>
             <li><strong>歷史快照與空間範圍限制。</strong>所有定位皆為 2015–2019 年歷史紀錄，非即時追蹤；漁船網格範圍為 120°E–180°E、15°N–45°N，超出東經 180° 的遠洋航段（如 Oki-2 的 167 天）未納入漁船計算。</li>
-            <li><strong>重疊不等於發生混獲或因果關係。</strong>網格尺度為 0.25° × 0.25°（約 25 公里），同格出現僅表示空間重疊風險較高。</li>
+            <li><strong>重疊不等於發生混獲或因果關係。</strong>網格尺度為 0.25° × 0.25°（約 25 公里），同格出現僅表示空間重疊風險較高。<strong>相關性不等於因果。</strong></li>
+            <li><strong>標出的是「相對」而非「絕對」風險。</strong>高密度是相對於 2017–2018 年其他作業網格的前 25%，不代表該處一定會發生混獲。</li>
           </ul>
         </article>
       </section>
@@ -461,7 +468,7 @@
             </article>
             <article>
               <h3>篩選期間與點選個體</h3>
-              <p>點選年份、月份或任一隻海龜（地圖圖示、朋友卡片或暴露明細表），會開啟資料卡，顯示該海龜的同月高密度天數、同月所在網格作業時數（同一格同一月只算一次）與跨年參考天數（僅計非同期日）。本工具為探索性分析，僅供教育與後續研究參考。</p>
+              <p>點選年份、月份或任一隻海龜（地圖圖示、朋友卡片或暴露明細表），會開啟資料卡，顯示該海龜的同月高密度天數、同月所在網格作業時數（同一格同一月只算一次）、跨年參考天數（僅計非同期日），以及高密度網格命中次數、暴露比例與是否有連續高暴露航段。本工具為探索性分析，僅供教育與後續研究參考。</p>
             </article>
           </div>
         </details>
@@ -477,6 +484,6 @@
     </footer>
 
     <script src="./vendor/leaflet/leaflet.js"></script>
-    <script src="./app.js?v=18"></script>
+    <script src="./app.js?v=19"></script>
   </body>
 </html>
