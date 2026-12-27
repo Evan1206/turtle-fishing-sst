@@ -1,4 +1,4 @@
-"""匯出「海龜世界」改版網站用的資料。
+"""匯出「尋找你的海龜朋友」改版網站用的資料。
 
 輸入：
 - Movebank 公開事件 CSV（study 1417866900，CC0）：
@@ -110,7 +110,7 @@ def build_tracks(csv_path: Path) -> dict:
             {
                 "id": ind,
                 "name": ind.split("_")[0],
-                "release_area": "沖繩" if ind.startswith("Oki") else "市原（千葉）",
+                "release_area": "沖永良部島" if ind.startswith("Oki") else "一宮（千葉）",
                 "n_points": len(pts),
                 "start": pts[0]["timestamp"][:10],
                 "end": pts[-1]["timestamp"][:10],
