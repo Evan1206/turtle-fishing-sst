@@ -4249,3 +4249,102 @@ body.is-single-turtle .mask-rim {
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   v3 修正：矮桌機開場海龜群留在海裡；手機月份時間軸數字放大、較好點
+   ========================================================================== */
+
+/* 原因：桌機沙灘固定從底部往上 318px，海龜群卻固定從頂端的海平面往下排。
+   視窗變矮（例如 1280×800）時沙灘往上頂，蓋住黃色蝴蝶結海龜與戴紅帽的大海龜。
+   修法：矮視窗時把沙灘上緣固定在海龜群（含漂動範圍）下方，並把岸上的人縮小到仍站在沙灘上。 */
+@media (min-width: 861px) and (max-height: 889px) {
+  .shore-sand {
+    top: min(572px, calc(100% - 150px));
+  }
+  .shore-foam {
+    top: calc(min(572px, calc(100% - 150px)) - 12px);
+  }
+  .shore-tracks {
+    clip-path: inset(326px 0 max(150px, calc(100% - 572px)) 0);
+  }
+  .shore-diver {
+    width: clamp(72px, calc((100svh - 604px) / 1.545), 162px);
+  }
+}
+
+@media (max-width: 979px) {
+  .hud-row-timeline {
+    gap: 6px;
+    padding-top: 4px;
+  }
+  .tl-all-btn {
+    padding: 6px 6px;
+    font-size: 0.78rem;
+  }
+  .tl-track {
+    padding: 0 2px;
+  }
+  .tl-rail {
+    top: 11px;
+    height: 2px;
+  }
+  .tl-tick {
+    min-height: 38px;
+    justify-content: flex-start;
+    gap: 5px;
+    padding: 6px 0 5px;
+  }
+  .tl-ticks {
+    grid-template-columns: repeat(9, minmax(0, 1fr)) repeat(3, minmax(0, 1.45fr));
+  }
+  .tl-dot {
+    width: 8px;
+    height: 8px;
+  }
+  .tl-num {
+    font-size: 0.86rem;
+    font-weight: 650;
+    color: rgb(236 248 255 / 94%);
+  }
+  .tl-seasons {
+    padding-left: 5px;
+  }
+  .tl-season {
+    padding: 6px 4px;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .tl-ticks { grid-template-columns: repeat(9, minmax(0, 1fr)) repeat(3, minmax(0, 1.6fr)); }
+  .tl-num { font-size: 0.74rem; letter-spacing: -0.02em; }
+  .tl-season { padding: 6px 3px; }
+  .tl-all-btn { padding: 6px 4px; }
+}
+
+/* 窄桌機（約 861–1240px）：場景欄變窄，但海龜、魚、水母尺寸不變，粉紅花海龜會壓到大紅帽海龜。
+   先把角色改成從場景右緣以固定 px 定位（等同 1280px 時的間距），再依視窗寬度等比縮小整群。 */
+@media (min-width: 861px) and (max-width: 1240px) {
+  .shore-hero .hero-scene {
+    transform: scale(clamp(0.5, calc((51.1vw - 181px) / 473px), 1));
+    transform-origin: 100% 0;
+  }
+  .shore-hero .hero-scene .scene-turtle-a,
+  .shore-hero .hero-scene .scene-turtle-b,
+  .shore-hero .hero-scene .scene-turtle-c,
+  .shore-hero .hero-scene .scene-jelly,
+  .shore-hero .hero-scene .scene-fish-a,
+  .shore-hero .hero-scene .scene-fish-b,
+  .shore-hero .hero-scene .scene-boat,
+  .shore-hero .hero-scene .scene-sonar {
+    left: auto;
+    right: var(--scene-right);
+  }
+  .shore-hero .scene-turtle-a, .shore-hero .scene-sonar { --scene-right: 74px; }
+  .shore-hero .scene-turtle-b { --scene-right: 326px; }
+  .shore-hero .scene-turtle-c { --scene-right: 312px; }
+  .shore-hero .scene-jelly { --scene-right: 0px; }
+  .shore-hero .scene-fish-a { --scene-right: 240px; }
+  .shore-hero .scene-fish-b { --scene-right: 20px; }
+  .shore-hero .scene-boat { --scene-right: 28px; }
+}
