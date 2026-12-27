@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=19">
+    <link rel="stylesheet" href="./style.css?v=20">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -309,9 +309,9 @@
               </div>
               <div class="legend-block legend-exposure" id="legend-exposure">
                 <strong class="legend-title">高密度漁船暴露航段</strong>
-                <span class="legend-exp-item"><i class="legend-line legend-line-aligned" aria-hidden="true"></i>紅粗線／紅點＝2017–2018 同月前 25%（≥ 30.4h／格·月）</span>
-                <span class="legend-exp-item"><i class="legend-line legend-line-ref" aria-hidden="true"></i>橘虛線＝非同期空間參考（對照 2017–2018 合計 ≥ 153.7h）</span>
-                <span class="legend-exp-depth"><i class="legend-dots" aria-hidden="true"><b></b><b></b></i>紅點顏色越深 = 該段路徑經過的漁船作業密度越高（深紅＝前 10%，≥ 132.4 小時／格·月）。變深的是紅點，航段線本身不依密度變色。</span>
+                <span class="legend-exp-item"><i class="legend-line legend-line-aligned" aria-hidden="true"></i>紅粗線／紅點＝同月前 25%（≥ 30.4h／格·月）</span>
+                <span class="legend-exp-item"><i class="legend-line legend-line-ref" aria-hidden="true"></i>橘虛線＝非同期參考（≥ 153.7h／格）</span>
+                <span class="legend-exp-depth"><i class="legend-dots" aria-hidden="true"><b></b><b></b></i>紅點顏色越深 = 該段路徑經過的漁船作業密度越高</span>
               </div>
             </div>
 
@@ -332,6 +332,17 @@
                 <p class="info-id" id="info-id"></p>
               </div>
             </div>
+            <div class="info-exposure" id="info-exposure">
+              <p class="info-exp-title">漁船高密度暴露（探索指標）</p>
+              <dl class="info-exp-list">
+                <div class="info-exp-new"><dt id="info-exp-hits-label">高密度網格命中次數</dt><dd id="info-exp-hits">—</dd></div>
+                <div class="info-exp-new"><dt id="info-exp-ratio-label">暴露比例</dt><dd id="info-exp-ratio">—</dd></div>
+                <div class="info-exp-new info-exp-stack"><dt>連續高暴露航段</dt><dd id="info-exp-runs">—</dd></div>
+                <div><dt>同月所在網格作業時數（不重複）</dt><dd id="info-exp-aligned-hours">—</dd></div>
+                <div><dt>跨年參考高密度天數（非同期）</dt><dd id="info-exp-ref-days">—</dd></div>
+              </dl>
+              <p class="info-exp-note" id="info-exp-note"></p>
+            </div>
             <dl class="info-list">
               <div><dt>築巢地</dt><dd id="info-area">—</dd></div>
               <div><dt>去向</dt><dd id="info-dest">—</dd></div>
@@ -341,19 +352,6 @@
               <div><dt>衛星定位筆數</dt><dd id="info-points">—</dd></div>
               <div><dt>估算路程</dt><dd id="info-distance">—</dd></div>
             </dl>
-            <div class="info-exposure" id="info-exposure">
-              <p class="info-exp-title">漁船高密度暴露（探索指標）</p>
-              <dl class="info-exp-list">
-                <div><dt>同月高密度天數（17–18）</dt><dd id="info-exp-aligned-days">—</dd></div>
-                <div><dt>同月所在網格作業時數（不重複）</dt><dd id="info-exp-aligned-hours">—</dd></div>
-                <div><dt>跨年參考高密度天數（非同期日）</dt><dd id="info-exp-ref-days">—</dd></div>
-                <div class="info-exp-new"><dt id="info-exp-hits-label">高密度網格命中次數</dt><dd id="info-exp-hits">—</dd></div>
-                <div class="info-exp-new info-exp-stack"><dt id="info-exp-ratio-label">暴露比例</dt><dd id="info-exp-ratio">—</dd></div>
-                <div class="info-exp-new info-exp-stack"><dt>是否有連續高暴露航段</dt><dd id="info-exp-runs">—</dd></div>
-              </dl>
-              <p class="info-exp-def">命中次數＝落在高密度網格（前 25%）的定位日數。連續高暴露航段＝至少連續 2 個定位日都落在高密度網格；同月對齊與跨年參考分開計算。</p>
-              <p class="info-exp-note" id="info-exp-note"></p>
-            </div>
             <p class="info-reason" id="info-reason"></p>
             <p class="info-period" id="info-period"></p>
             <p class="info-fine">
@@ -484,6 +482,7 @@
     </footer>
 
     <script src="./vendor/leaflet/leaflet.js"></script>
-    <script src="./app.js?v=19"></script>
+    <script src="./exposure.js?v=20"></script>
+    <script src="./app.js?v=20"></script>
   </body>
 </html>

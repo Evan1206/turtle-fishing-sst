@@ -2818,3 +2818,82 @@ body.is-single-turtle .mask-rim {
     bottom: 322px !important;
   }
 }
+
+/* ---------- UAT 修正：手機不橫向溢出、資料卡指標先看到、圖例加寬 ---------- */
+.story-grid > .story-card,
+.story-card > *,
+.exposure-details,
+.stats-details {
+  min-width: 0;
+  max-width: 100%;
+}
+.story-card {
+  overflow-wrap: anywhere;
+}
+.exposure-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 資料卡：暴露指標放在基本資料之前 */
+.info-exposure { margin: 0 0 8px; }
+.info-exp-list .info-exp-new { border-top: 0; padding-top: 0; }
+.info-exp-list .info-exp-new + .info-exp-new { border-top: 0; }
+.info-exp-list div { align-items: baseline; }
+.info-exp-list dt { flex: 1 1 auto; min-width: 0; }
+.info-exp-list dd {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.info-exp-list #info-exp-runs {
+  white-space: pre-line;
+  text-align: left;
+}
+.info-exp-list .info-exp-stack dd { white-space: pre-line; }
+
+@media (min-width: 980px) {
+  .map-stage > .info-card,
+  #map > .info-card {
+    width: min(372px, calc(100% - 32px));
+  }
+  .legend {
+    width: 312px;
+  }
+  .legend-exp-item { align-items: flex-start; }
+  .legend-exp-item .legend-line { margin-top: 0.55em; }
+}
+
+/* 手機資料卡維持原本高度（上方被篩選面板蓋住的區域不能用），改成內容精簡讓三項指標直接看到 */
+@media (max-width: 979px) {
+  #map > .info-card {
+    overflow-y: auto !important;
+  }
+  #map > .info-card .info-hero { display: none !important; }
+  #map > .info-card .info-exp-title { display: none; }
+  #map > .info-card .info-exposure { margin: 0 0 4px; padding: 4px 8px; }
+  #map > .info-card .info-exp-list { gap: 2px; }
+  #map > .info-card .info-exp-list div { font-size: 0.76rem; line-height: 1.35; }
+  #map > .info-card .info-exp-note { display: none; }
+  #map > .info-card .info-reason { display: none; }
+  #map > .info-card .info-list { margin-bottom: 0; }
+  #map > .info-card .info-exposure {
+    margin: 4px 0 6px;
+  }
+}
+@media (max-width: 979px) {
+  #map > .info-card .info-hero { display: flex !important; margin: 0 0 4px !important; gap: 6px; }
+  #map > .info-card .info-avatar { display: none !important; }
+  #map > .info-card .info-kicker { display: none; }
+  #map > .info-card .info-hero h3 { font-size: 1rem !important; line-height: 1.2; }
+  #map > .info-card .info-hero h3::before { content: ""; font-size: 0.78rem; color: #3d6474; }
+  #map > .info-card .info-exposure { padding-right: 30px; }
+  #map > .info-card .info-close { width: 30px !important; height: 30px !important; top: 6px; right: 6px; }
+}
+/* 圖例加寬後，底部狀態列往右移，避免壓到圖例文字 */
+@media (min-width: 980px) {
+  .fishing-note,
+  .view-status {
+    left: 336px;
+  }
+}

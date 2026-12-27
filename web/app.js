@@ -297,175 +297,13 @@ function renderFishing() {
 }
 
 /* ---------- 漁船高密度暴露分析（從真實資料即時計算） ---------- */
-function normLon(lon) {
-  let x = lon;
-  while (x > 180) x -= 360;
-  while (x < -180) x += 360;
-  return x;
-}
 
-function isInFishingBbox(nlon, lat) {
-  return nlon >= 120 && nlon < 180 && lat >= 15 && lat <= 45.25;
-}
 
-function binKey(lon, lat, g) {
-  const nlon = normLon(lon);
-  const blon = Math.round(Math.floor(nlon / g) * g * 100) / 100;
-  const blat = Math.round(Math.floor(lat / g) * g * 100) / 100;
-  return `${blon},${blat}`;
-}
 
-function quantile(sorted, p) {
-  if (!sorted.length) return 0;
-  return sorted[Math.floor((sorted.length - 1) * p)];
-}
 
+// 暴露計算已抽到 exposure.js（buildExposureModel 等純函式），此處只負責存結果。
 function computeExposureModel() {
-  const g = fishing.grid_deg;
-  const combinedGrid = new Map();
-  ["2017", "2018"].forEach((y) => {
-    (fishing.years[y] || []).forEach(([lon, lat, h]) => {
-      if (h > 0) {
-        const k = `${lon},${lat}`;
-        combinedGrid.set(k, (combinedGrid.get(k) || 0) + h);
-      }
-    });
-  });
-  const refVals = [...combinedGrid.values()].sort((a, b) => a - b);
-  const refP75 = quantile(refVals, 0.75);
-  const refP90 = quantile(refVals, 0.90);
-
-  const monthMaps = {};
-  const monthVals = [];
-  Object.entries(fishing.months || {}).forEach(([ym, arr]) => {
-    const m = new Map();
-    arr.forEach(([lon, lat, h]) => {
-      if (h > 0) {
-        m.set(`${lon},${lat}`, h);
-        monthVals.push(h);
-      }
-    });
-    monthMaps[ym] = m;
-  });
-  monthVals.sort((a, b) => a - b);
-  const monthP75 = quantile(monthVals, 0.75);
-  const monthP90 = quantile(monthVals, 0.90);
-
-  const byId = new Map();
-  tracks.individuals.forEach((ind) => {
-    let days1718 = 0;
-    let refDaysTotal = 0;
-    let outBboxDays = 0;
-    const aligned = { hitDays: 0, highDays: 0, maxHours: 0, uniqueCells: new Set(), cellMonthHours: new Map() };
-    const ref = { hitDays: 0, highDays: 0, maxHours: 0, uniqueCells: new Set(), cellHours: new Map() };
-    const dayMetrics = new Map();
-
-    ind.days.forEach(([day, lat, lon]) => {
-      const nlon = normLon(lon);
-      const inBbox = isInFishingBbox(nlon, lat);
-      const ym = day.slice(0, 7);
-      const hasAlignedMonth = Boolean(monthMaps[ym]);
-      if (hasAlignedMonth) days1718 += 1;
-      else refDaysTotal += 1;
-
-      if (!inBbox) {
-        outBboxDays += 1;
-        dayMetrics.set(day, { mode: "out_of_bbox", hours: 0, high: false, extreme: false });
-        return;
-      }
-
-      const k = binKey(lon, lat, g);
-      if (hasAlignedMonth) {
-        const mh = monthMaps[ym].get(k) || 0;
-        if (mh > 0) {
-          aligned.hitDays += 1;
-          const cmKey = `${ym}|${k}`;
-          if (!aligned.cellMonthHours.has(cmKey)) {
-            aligned.cellMonthHours.set(cmKey, mh);
-          }
-        }
-        if (mh >= monthP75) {
-          aligned.highDays += 1;
-          aligned.uniqueCells.add(k);
-        }
-        if (mh > aligned.maxHours) aligned.maxHours = mh;
-        dayMetrics.set(day, {
-          mode: "aligned",
-          hours: mh,
-          high: mh >= monthP75,
-          extreme: mh >= monthP90,
-          ym,
-          cellKey: k,
-        });
-      } else {
-        const refH = combinedGrid.get(k) || 0;
-        if (refH > 0) {
-          ref.hitDays += 1;
-          if (!ref.cellHours.has(k)) {
-            ref.cellHours.set(k, refH);
-          }
-        }
-        if (refH >= refP75) {
-          ref.highDays += 1;
-          ref.uniqueCells.add(k);
-        }
-        if (refH > ref.maxHours) ref.maxHours = refH;
-        dayMetrics.set(day, {
-          mode: "ref",
-          hours: refH,
-          high: refH >= refP75,
-          extreme: refH >= refP90,
-          ym,
-          cellKey: k,
-        });
-      }
-    });
-
-    let alignedDedupHours = 0;
-    aligned.cellMonthHours.forEach((h) => { alignedDedupHours += h; });
-    let refDedupHours = 0;
-    ref.cellHours.forEach((h) => { refDedupHours += h; });
-
-    byId.set(ind.id, {
-      ind,
-      totalDays: ind.days.length,
-      days1718,
-      refDaysTotal,
-      outBboxDays,
-      aligned: {
-        hitDays: aligned.hitDays,
-        highDays: aligned.highDays,
-        uniqueHighCells: aligned.uniqueCells.size,
-        uniqueCellMonths: aligned.cellMonthHours.size,
-        sumHours: alignedDedupHours,
-        maxHours: aligned.maxHours,
-      },
-      ref: {
-        hitDays: ref.hitDays,
-        highDays: ref.highDays,
-        uniqueHighCells: ref.uniqueCells.size,
-        sumHours: refDedupHours,
-        maxHours: ref.maxHours,
-      },
-      dayMetrics,
-    });
-    const rec = byId.get(ind.id);
-    const fullRuns = splitExposureRuns(ind.days, rec);
-    rec.runs = {
-      aligned: summarizeExposureRuns(fullRuns, "aligned"),
-      ref: summarizeExposureRuns(fullRuns, "ref"),
-    };
-  });
-
-  exposureModel = {
-    monthP75,
-    monthP90,
-    refP75,
-    refP90,
-    combinedCellCount: combinedGrid.size,
-    monthCellMonthCount: monthVals.length,
-    byId,
-  };
+  exposureModel = buildExposureModel(tracks, fishing);
 }
 
 function exposureTooltip(ind, d, m) {
@@ -481,37 +319,7 @@ function exposureTooltip(ind, d, m) {
   return `<strong>${ind.name}</strong> · ${d[0]}<br>2017–2018 兩年合計參考：${Math.round(m.hours).toLocaleString("zh-TW")} 小時／格<br>${tag}（非同期空間參考，非同時發生）`;
 }
 
-// 將連續高密度日切分成航段（區分 aligned 同月對齊 與 ref 跨年空間參考）
-// 地圖畫線與資料卡「連續高暴露航段」共用這一套判斷。
-function splitExposureRuns(seg, exp) {
-  const runs = [];
-  let cur = null;
-  seg.forEach((d) => {
-    const m = exp.dayMetrics.get(d[0]);
-    if (m && m.high) {
-      if (cur && cur.mode === m.mode) {
-        cur.items.push({ d, m });
-      } else {
-        if (cur) runs.push(cur);
-        cur = { mode: m.mode, items: [{ d, m }] };
-      }
-    } else if (cur) {
-      runs.push(cur);
-      cur = null;
-    }
-  });
-  if (cur) runs.push(cur);
-  return runs;
-}
 
-// 連續高暴露航段：同一模式（同月對齊／跨年參考）下，至少連續 2 個定位日都落在高密度網格。
-function summarizeExposureRuns(runs, mode) {
-  const multi = runs.filter((r) => r.mode === mode && r.items.length >= 2);
-  return {
-    count: multi.length,
-    longest: multi.reduce((mx, r) => Math.max(mx, r.items.length), 0),
-  };
-}
 
 function drawExposureRuns(ind, seg) {
   if (!exposureModel) return;
@@ -1272,37 +1080,40 @@ function updateInfoCard(shownIds) {
     if (exp) {
       const hasAligned = exp.days1718 > 0;
       const hasRef = exp.refDaysTotal > 0;
-      document.querySelector("#info-exp-aligned-days").textContent = hasAligned
-        ? `${exp.aligned.highDays} 天（${exp.aligned.uniqueHighCells} 格）`
-        : "無同期漁船資料";
       document.querySelector("#info-exp-aligned-hours").textContent = hasAligned
         ? `${Math.round(exp.aligned.sumHours).toLocaleString("zh-TW")} 小時`
         : "—";
+      // 沒有同期資料的個體，命中次數本身就是跨年參考值，不再重複列一次
+      const refRow = document.querySelector("#info-exp-ref-days").parentElement;
+      refRow.hidden = !hasAligned;
       document.querySelector("#info-exp-ref-days").textContent = hasRef
         ? `${exp.ref.highDays} 天（${exp.ref.uniqueHighCells} 格）`
         : "無非同期定位";
 
-      // 高密度網格命中次數：一次＝一個定位日落在高密度網格
-      const hitsEl = document.querySelector("#info-exp-hits");
+      // 高密度網格命中次數：一次＝一個定位日落在高密度網格（前 25%）
       const hitsLabel = document.querySelector("#info-exp-hits-label");
+      const hitsEl = document.querySelector("#info-exp-hits");
       if (hasAligned) {
         hitsLabel.textContent = "高密度網格命中次數（同月）";
         hitsEl.textContent = `${exp.aligned.highDays} 次（${exp.aligned.uniqueHighCells} 格）`;
       } else {
-        hitsLabel.textContent = "高密度網格命中次數（跨年空間參考）";
-        hitsEl.textContent = `${exp.ref.highDays} 次（${exp.ref.uniqueHighCells} 格，非同期）`;
+        hitsLabel.textContent = "高密度網格命中次數（跨年參考）";
+        hitsEl.textContent = `${exp.ref.highDays} 次（${exp.ref.uniqueHighCells} 格）`;
       }
 
       // 暴露比例＝高密度定位日 ÷ 分母定位日
-      const ratioEl = document.querySelector("#info-exp-ratio");
       const ratioLabel = document.querySelector("#info-exp-ratio-label");
-      const pct = (n, d) => (d > 0 ? `${((100 * n) / d).toFixed(1)}%` : "—");
+      const ratioEl = document.querySelector("#info-exp-ratio");
+      const pct = (n, d) => {
+        const r = exposureRatio(n, d);
+        return r == null ? "—" : `${(100 * r).toFixed(1)}%（${n} ÷ ${d} 天）`;
+      };
       if (hasAligned) {
         ratioLabel.textContent = "暴露比例（同月）";
-        ratioEl.textContent = `${pct(exp.aligned.highDays, exp.days1718)}（${exp.aligned.highDays} ÷ ${exp.days1718} 天；分母＝2017–2018 同月對齊定位日）`;
+        ratioEl.textContent = pct(exp.aligned.highDays, exp.days1718);
       } else {
-        ratioLabel.textContent = "暴露比例（跨年空間參考，非同期）";
-        ratioEl.textContent = `${pct(exp.ref.highDays, exp.totalDays)}（${exp.ref.highDays} ÷ ${exp.totalDays} 天；分母＝該個體全部定位日）`;
+        ratioLabel.textContent = "暴露比例（跨年參考）";
+        ratioEl.textContent = pct(exp.ref.highDays, exp.totalDays);
       }
 
       // 連續高暴露航段：同月對齊與跨年參考分開顯示
@@ -1311,19 +1122,14 @@ function updateInfoCard(shownIds) {
       if (hasAligned) runLines.push(`同月對齊：${runText(exp.runs.aligned)}`);
       if (hasRef) runLines.push(`跨年參考（非同期）：${runText(exp.runs.ref)}`);
       document.querySelector("#info-exp-runs").textContent = runLines.join("\n") || "無";
-      const notes = [];
-      if (hasAligned) {
-        notes.push(`2017–2018 同月對齊共 ${exp.days1718} 天，高密度門檻 ≥ ${exposureModel.monthP75.toFixed(1)} 小時／格·月（P75）；同月網格作業時數為該海龜所在網格之當月作業小時合計，同一格同一月只算一次。`);
-        if (hasRef) {
-          notes.push(`另有 ${exp.refDaysTotal} 天非同期定位，跨年參考僅計此非同期日（對照 2017–2018 合計 ≥ ${exposureModel.refP75.toFixed(1)} 小時／格）。`);
-        }
-      } else {
-        notes.push(`此個體僅於 ${ind.start.slice(0, 4)}–${ind.end.slice(0, 4)} 追蹤（非同期定位共 ${exp.refDaysTotal} 天），無同期漁船資料；跨年參考以 2017–2018 合計 P75（≥ ${exposureModel.refP75.toFixed(1)} 小時／格）計算，非同時發生。`);
-      }
-      if (exp.outBboxDays > 0) {
-        notes.push(`另有 ${exp.outBboxDays} 天游出 180°E 漁船資料範圍外。`);
-      }
-      document.querySelector("#info-exp-note").textContent = notes.join(" ");
+
+      // 只留一句必要說明
+      const note = hasAligned
+        ? `命中＝定位日落在前 25% 高密度網格；連續＝至少連續 2 個定位日。`
+        : `無同期漁船資料，以上為跨年空間參考（非同期）。`;
+      document.querySelector("#info-exp-note").textContent = exp.outBboxDays > 0
+        ? `${note}另有 ${exp.outBboxDays} 天在漁船資料範圍外。`
+        : note;
     }
   }
   const period = document.querySelector("#info-period");
