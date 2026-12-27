@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=17">
+    <link rel="stylesheet" href="./style.css?v=18">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -190,29 +190,70 @@
       </div>
     </header>
 
+
+    <section class="how-band" id="how" aria-labelledby="how-title">
+      <div class="how-inner">
+        <div class="how-head">
+          <p class="how-kicker">這個網站能做什麼</p>
+          <h2 id="how-title">從岸上，跟著 12 隻海龜朋友回到 2015–2019 年</h2>
+        </div>
+        <ol class="how-steps">
+          <li><span class="how-num">1</span><b>下水</b><p>按「下水找海龜」，地圖會畫出每隻海龜的歷史路線。</p></li>
+          <li><span class="how-num">2</span><b>選時間</b><p>用「年份」和「月份」只看某一段時間的路線。</p></li>
+          <li><span class="how-num">3</span><b>點一隻海龜</b><p>點地圖上的海龜，看牠去了哪裡、為什麼去那裡。</p></li>
+          <li><span class="how-num">4</span><b>對照漁船</b><p>橘色區塊是 2017–2018 年的漁船作業，可開關或重播路線。</p></li>
+        </ol>
+      </div>
+    </section>
+
     <main class="page-shell">
       <section class="control-card" id="controls" aria-labelledby="control-title">
-        <div class="control-head">
-          <h2 id="control-title">選擇年份與海龜</h2>
+        <h2 id="control-title" class="sr-only">選擇年份、月份與海龜</h2>
+
+        <div class="dock-group dock-years">
+          <span class="dock-label">年份</span>
+          <div class="year-buttons" id="year-buttons" role="group" aria-label="選擇年份">
+            <button type="button" class="year-btn" data-year="all" aria-pressed="true">全部</button>
+            <button type="button" class="year-btn" data-year="2015" aria-pressed="false">2015</button>
+            <button type="button" class="year-btn" data-year="2016" aria-pressed="false">2016</button>
+            <button type="button" class="year-btn" data-year="2017" aria-pressed="false">2017</button>
+            <button type="button" class="year-btn" data-year="2018" aria-pressed="false">2018</button>
+            <button type="button" class="year-btn" data-year="2019" aria-pressed="false">2019</button>
+          </div>
         </div>
 
-        <div class="year-buttons" id="year-buttons" role="group" aria-label="選擇年份">
-          <button type="button" class="year-btn" data-year="all" aria-pressed="true">全部</button>
-          <button type="button" class="year-btn" data-year="2015" aria-pressed="false">2015</button>
-          <button type="button" class="year-btn" data-year="2016" aria-pressed="false">2016</button>
-          <button type="button" class="year-btn" data-year="2017" aria-pressed="false">2017</button>
-          <button type="button" class="year-btn" data-year="2018" aria-pressed="false">2018</button>
-          <button type="button" class="year-btn" data-year="2019" aria-pressed="false">2019</button>
+        <div class="dock-group dock-month">
+          <button type="button" class="dock-btn" id="month-toggle" aria-expanded="false" aria-controls="month-pop">
+            <span class="dock-label">月份</span><b id="month-current">所有月份</b><i class="dock-caret" aria-hidden="true"></i>
+          </button>
+          <div class="dock-pop" id="month-pop" role="group" aria-labelledby="month-label" hidden>
+            <p class="dock-pop-title" id="month-label">只看某個月或某個季節</p>
+            <div class="month-buttons" id="month-buttons"></div>
+          </div>
         </div>
 
-        <div class="month-row">
-          <span class="month-label" id="month-label">月份</span>
-          <div class="month-buttons" id="month-buttons" role="group" aria-labelledby="month-label"></div>
+        <div class="dock-group dock-turtle">
+          <button type="button" class="dock-btn" id="turtle-toggle" aria-expanded="false" aria-controls="turtle-pop">
+            <span class="dock-label">海龜</span><b id="turtle-current">全部海龜</b><i class="dock-caret" aria-hidden="true"></i>
+          </button>
+          <div class="dock-pop dock-pop-turtles" id="turtle-pop" role="group" aria-labelledby="turtle-label" hidden>
+            <p class="dock-pop-title" id="turtle-label">選一隻海龜，或直接點地圖上的海龜</p>
+            <div class="turtle-buttons" id="turtle-buttons"></div>
+          </div>
         </div>
 
-        <div class="turtle-row">
-          <span class="month-label" id="turtle-label">海龜</span>
-          <div class="turtle-buttons" id="turtle-buttons" role="group" aria-labelledby="turtle-label"></div>
+        <button type="button" class="dock-btn dock-help-btn" id="help-toggle" aria-expanded="false" aria-controls="help-pop">
+          <span aria-hidden="true">?</span> 怎麼用
+        </button>
+        <div class="dock-pop dock-pop-help" id="help-pop" hidden>
+          <p class="dock-pop-title">這張地圖可以做什麼</p>
+          <ul class="help-list">
+            <li><b>年份</b>：只畫那一年的路線；「全部」是 2015–2019 年。</li>
+            <li><b>月份</b>：再縮小到某個季節或月份，灰色的選項代表那段時間沒有紀錄。</li>
+            <li><b>海龜</b>：點地圖上的海龜，或從「海龜」清單選一隻，就只看牠並打開資料卡。</li>
+            <li><b>海龜路線／漁船作業</b>：開關彩色路線，或 2017–2018 年的橘色漁船作業區。</li>
+            <li><b>重播路線動畫</b>：讓海龜沿著路線再游一次；只剩一隻時，畫面會跟著牠游。</li>
+          </ul>
         </div>
       </section>
 
@@ -398,12 +439,12 @@
           </summary>
           <div class="guide-grid">
             <article>
-              <h3>年份和月份按鈕</h3>
-              <p>點年份，就只畫那一年的路線；再點月份，可以看得更細。選「全部」會看到 2015–2019 年的完整路線。</p>
+              <h3>年份和月份</h3>
+              <p>點年份，就只畫那一年的路線；打開「月份」可以看得更細。選「全部」會看到 2015–2019 年的完整路線。</p>
             </article>
             <article>
               <h3>點一隻海龜</h3>
-              <p>點地圖上的海龜圖示、海龜名字按鈕或朋友卡片，會打開資料卡，寫著名字、築巢地、追蹤期間、有定位的天數和估算路程。</p>
+              <p>點地圖上的海龜圖示、「海龜」清單或朋友卡片，會打開資料卡，寫著名字、築巢地、追蹤期間、有定位的天數和估算路程。</p>
             </article>
             <article>
               <h3>橘色區塊是漁船作業</h3>
@@ -427,6 +468,6 @@
     </footer>
 
     <script src="./vendor/leaflet/leaflet.js"></script>
-    <script src="./app.js?v=17"></script>
+    <script src="./app.js?v=18"></script>
   </body>
 </html>

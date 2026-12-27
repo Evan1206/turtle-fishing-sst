@@ -115,7 +115,7 @@ function accessoryMarkup(look) {
     case "flower":
       return `<g transform="translate(40 9)"><circle cx="0" cy="-3.2" r="2.6" fill="#ff9fbd"/><circle cx="3" cy="-1" r="2.6" fill="#ff9fbd"/><circle cx="1.9" cy="2.6" r="2.6" fill="#ff9fbd"/><circle cx="-1.9" cy="2.6" r="2.6" fill="#ff9fbd"/><circle cx="-3" cy="-1" r="2.6" fill="#ff9fbd"/><circle cx="0" cy="0" r="1.8" fill="#ffe27a"/></g>`;
     case "bow":
-      return `<g transform="translate(24 9)"><path d="M0 0 L-6 -4 V4 Z" fill="#ff6f91" stroke="#c9425f" stroke-width="1"/><path d="M0 0 L6 -4 V4 Z" fill="#ff6f91" stroke="#c9425f" stroke-width="1"/><circle cx="0" cy="0" r="1.8" fill="#ffd166"/></g>`;
+      return `<g class="turtle-bow" transform="translate(27.5 4.5)"><path d="M0 0 L-6 -4 V4 Z" fill="#ff6f91" stroke="#c9425f" stroke-width="1"/><path d="M0 0 L6 -4 V4 Z" fill="#ff6f91" stroke="#c9425f" stroke-width="1"/><circle cx="0" cy="0" r="1.8" fill="#ffd166"/></g>`;
     case "glasses":
       return `<g fill="none" stroke="#3a2a4a" stroke-width="1.6"><circle cx="28.6" cy="10" r="3.4" fill="#bfe9ff" fill-opacity=".7"/><circle cx="35.4" cy="10" r="3.4" fill="#bfe9ff" fill-opacity=".7"/><path d="M32 10 h0.1"/></g>`;
     case "cap":
@@ -940,6 +940,7 @@ function buildMonthButtons() {
       state.period = value;
       syncPressed();
       render();
+      closeDocks();
     });
     box.appendChild(b);
   };
@@ -1017,7 +1018,27 @@ function selectTurtle(id, { scroll = false } = {}) {
   }
 }
 
+function periodButtonLabel() {
+  if (state.period === "all") return state.year === "all" ? "所有月份" : "整年";
+  if (state.period.startsWith("m")) return `${Number(state.period.slice(1))} 月`;
+  const season = SEASONS.find((s) => s.key === state.period);
+  return season ? season.label : "";
+}
+
+function syncDockLabels() {
+  const monthCurrent = document.querySelector("#month-current");
+  if (monthCurrent) monthCurrent.textContent = periodButtonLabel();
+  const turtleCurrent = document.querySelector("#turtle-current");
+  if (turtleCurrent && tracks) {
+    const ind = tracks.individuals.find((i) => i.id === state.turtle);
+    turtleCurrent.textContent = ind ? ind.name : "全部海龜";
+  }
+  document.querySelector("#month-toggle")?.classList.toggle("is-active", state.period !== "all");
+  document.querySelector("#turtle-toggle")?.classList.toggle("is-active", state.turtle !== "all");
+}
+
 function syncPressed() {
+  syncDockLabels();
   document.querySelectorAll(".year-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.year === state.year)));
   document.querySelectorAll("#month-buttons .pill").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.period === state.period)));
   document.querySelectorAll("#turtle-buttons .pill").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.turtle === state.turtle)));
@@ -1178,7 +1199,11 @@ document.querySelector("#info-all").addEventListener("click", () => selectTurtle
 
 const layerControls = document.querySelector(".layer-controls");
 const controlCard = document.querySelector(".control-card");
-if (layerControls && controlCard) controlCard.appendChild(layerControls);
+if (layerControls && controlCard) {
+    const helpBtn = document.querySelector("#help-toggle");
+    if (helpBtn) controlCard.insertBefore(layerControls, helpBtn);
+    else controlCard.appendChild(layerControls);
+  }
 
 const oceanFx = document.querySelector(".ocean-fx");
 if (oceanFx) document.querySelector("#map").appendChild(oceanFx);
@@ -1188,6 +1213,42 @@ followHud.className = "follow-hud";
 followHud.setAttribute("aria-hidden", "true");
 followHud.innerHTML = "<i></i><span></span>";
 document.querySelector("#map").appendChild(followHud);
+
+
+/* ---------- 精簡控制列：月份、海龜、說明都收成一個按鈕 ---------- */
+const dockPairs = [
+  ["#month-toggle", "#month-pop"],
+  ["#turtle-toggle", "#turtle-pop"],
+  ["#help-toggle", "#help-pop"],
+];
+function closeDocks(except) {
+  dockPairs.forEach(([btnSel, popSel]) => {
+    if (popSel === except) return;
+    const btn = document.querySelector(btnSel);
+    const pop = document.querySelector(popSel);
+    if (btn && pop) { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  });
+}
+dockPairs.forEach(([btnSel, popSel]) => {
+  const btn = document.querySelector(btnSel);
+  const pop = document.querySelector(popSel);
+  if (!btn || !pop) return;
+  L.DomEvent.disableClickPropagation(pop);
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = pop.hidden;
+    closeDocks(popSel);
+    pop.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+  });
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".control-card")) closeDocks();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeDocks();
+});
+document.querySelector("#turtle-buttons")?.addEventListener("click", () => closeDocks());
 
 loadData();
 
