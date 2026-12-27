@@ -23,6 +23,22 @@ const LOOKS = [
 ];
 const ROUTE_COLORS = LOOKS.map((l) => l.shellDark);
 
+/* 依 Okuyama et al. (2022) 整理各個體產後覓食去向與白話原因 */
+const FORAGING_INFO = {
+  "Oki-1": { dest: "北太平洋", reason: "產完蛋後沿黑潮往東進入北太平洋大洋覓食浮游生物（去大洋的母龜族群平均體型較小）。" },
+  "Oki-2": { dest: "北太平洋", reason: "產完蛋後沿黑潮往東進入北太平洋大洋覓食浮游生物（去大洋的母龜族群平均體型較小）。" },
+  "Ich-2": { dest: "北太平洋", reason: "產完蛋後前往北太平洋大洋覓食浮游生物（去大洋的母龜族群平均體型較小）。" },
+  "Ich-3": { dest: "北太平洋", reason: "產完蛋後前往北太平洋大洋覓食浮游生物（去大洋的母龜族群平均體型較小）。" },
+  "Oki-3": { dest: "東中國海", reason: "產完蛋後前往大陸棚覓食底棲獵物（去大陸棚的母龜族群平均體型較大）。" },
+  "Oki-5": { dest: "東中國海", reason: "產完蛋後前往大陸棚覓食底棲獵物（去大陸棚的母龜族群平均體型較大）。" },
+  "Oki-6": { dest: "東中國海", reason: "產完蛋後前往大陸棚覓食底棲獵物（去大陸棚的母龜族群平均體型較大）。" },
+  "Oki-7": { dest: "東中國海", reason: "產完蛋後前往大陸棚覓食底棲獵物（去大陸棚的母龜族群平均體型較大）。" },
+  "Oki-8": { dest: "東中國海", reason: "產完蛋後前往大陸棚覓食底棲獵物（去大陸棚的母龜族群平均體型較大）。" },
+  "Ich-1": { dest: "東中國海", reason: "產完蛋後前往東中國海覓食；論文未標註牠的覓食類型。" },
+  "Oki-4": { dest: "日本列島沿岸", reason: "產完蛋後在沿岸大陸棚底棲覓食；約 4 個月後漂往外海且持續停在水面，論文推測可能已死亡。" },
+  "Ich-4": { dest: "日本列島沿岸", reason: "產完蛋後前往日本列島沿岸覓食；論文未標註牠的覓食類型。" },
+};
+
 const FISHING_PALETTE = ["#ffe3b0", "#f9c27a", "#f4a35c", "#ea7f45", "#d9603b", "#b8432a"];
 const FISHING_YEARS = new Set(["2017", "2018"]);
 const SEASONS = [
@@ -51,13 +67,15 @@ const map = L.map("map", {
   maxZoom: 11,
   zoomControl: false,
   worldCopyJump: false,
+  zoomSnap: 0.25,
 });
 
 L.control.zoom({ position: "topright" }).addTo(map);
 
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}", {
-  attribution: "底圖：Esri, GEBCO, NOAA, National Geographic",
-  maxZoom: 10,
+L.tileLayer("https://tiles.arcgis.com/tiles/C8EMgrsFcRFL6LrL/arcgis/rest/services/GEBCO_basemap_NCEI/MapServer/tile/{z}/{y}/{x}", {
+  attribution: "底圖：GEBCO, NOAA NCEI",
+  maxNativeZoom: 10,
+  maxZoom: 11,
 }).addTo(map);
 
 const fishingLayer = L.layerGroup().addTo(map);
@@ -109,8 +127,8 @@ function accessoryMarkup(look) {
 
 function turtleArt(look) {
   return `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-    <ellipse class="flipper flipper-l" cx="13" cy="20" rx="9" ry="5.5" transform="rotate(-35 13 20)" fill="${look.skin}" stroke="${look.skinDark}" stroke-width="2.2"/>
-    <ellipse class="flipper flipper-r" cx="51" cy="20" rx="9" ry="5.5" transform="rotate(35 51 20)" fill="${look.skin}" stroke="${look.skinDark}" stroke-width="2.2"/>
+    <g class="flipper flipper-l"><ellipse cx="13" cy="20" rx="9" ry="5.5" transform="rotate(-35 13 20)" fill="${look.skin}" stroke="${look.skinDark}" stroke-width="2.2"/></g>
+    <g class="flipper flipper-r"><ellipse cx="51" cy="20" rx="9" ry="5.5" transform="rotate(35 51 20)" fill="${look.skin}" stroke="${look.skinDark}" stroke-width="2.2"/></g>
     <ellipse cx="16" cy="47" rx="7" ry="4.5" transform="rotate(35 16 47)" fill="${look.skin}" stroke="${look.skinDark}" stroke-width="2.2"/>
     <ellipse cx="48" cy="47" rx="7" ry="4.5" transform="rotate(-35 48 47)" fill="${look.skin}" stroke="${look.skinDark}" stroke-width="2.2"/>
     <path d="M32 55 q-3 6 0 8 q3 -2 0 -8z" fill="${look.skin}" stroke="${look.skinDark}" stroke-width="2"/>
@@ -249,18 +267,13 @@ function renderFishing() {
   const result = fishingCells();
   if (!result) {
     fishingNote.hidden = false;
-    fishingNote.textContent = `${state.year} 年只有海龜路線，沒有漁船作業資料。漁船資料只有 2017–2018 年。`;
+    fishingNote.textContent = `${state.year} 年無漁船作業資料（僅涵蓋 2017–2018 年）。`;
     legendFishing.hidden = true;
     return { available: false };
   }
   legendFishing.hidden = false;
-  if (state.year === "all") {
-    fishingNote.hidden = false;
-    fishingNote.textContent = "漁船作業只涵蓋 2017–2018 年；2015、2016、2019 年只有海龜路線。橘色格子是累計作業小時，小船只是裝飾。";
-  } else {
-    fishingNote.hidden = false;
-    fishingNote.textContent = "橘色格子是累計漁船作業小時，不是船的數量；地圖上的小船只是裝飾。";
-  }
+  fishingNote.hidden = true;
+  fishingNote.textContent = "";
   const max = result.cells.reduce((m, c) => Math.max(m, c[2]), 0);
   const g = fishing.grid_deg;
   result.cells.forEach(([lon, lat, hours]) => {
@@ -269,7 +282,7 @@ function renderFishing() {
     L.rectangle([[lat, lon], [lat + g, lon + g]], {
       stroke: false,
       fillColor: fishingColor(hours, max),
-      fillOpacity: 0.6,
+      fillOpacity: 0.07,
       renderer: canvasRenderer,
     }).bindTooltip(tip, { sticky: true, className: "turtle-tip" }).addTo(fishingLayer);
   });
@@ -595,12 +608,27 @@ function setStationaryMarkersHidden(hidden) {
   });
 }
 
+function setFollowFishingHidden(hidden) {
+  document.body.classList.toggle("is-following", hidden);
+  if (hidden) {
+    fishingLayer.remove();
+    boatLayer.remove();
+  } else if (typeof applyFishingLayers === "function") {
+    applyFishingLayers();
+  }
+  if (typeof updateFishingCopy === "function") updateFishingCopy();
+}
+
 function stopAnimation() {
   animToken += 1;
+  const hud = document.querySelector("#follow-hud");
+  if (hud) hud.classList.remove("is-on");
+  document.body.dataset.follow = "off";
+  setFollowFishingHidden(false);
   if (animFrame) cancelAnimationFrame(animFrame);
   animFrame = null;
   routeLayer.eachLayer((layer) => {
-    if (layer._isSwimmer) routeLayer.removeLayer(layer);
+    if (layer._isSwimmer || layer._isFollowDiver) routeLayer.removeLayer(layer);
   });
   setStationaryMarkersHidden(false);
 }
@@ -628,13 +656,90 @@ function pointAlong(latlngs, fraction) {
   return latlngs[latlngs.length - 1];
 }
 
+function followCandidate(animations) {
+  if (!animations.length) return null;
+  if (state.turtle !== "all") {
+    return animations.find((item) => item.ind.id === state.turtle) || animations[0];
+  }
+  if (animations.length === 1) return animations[0];
+  return null;
+}
+
+function setFollowHud(on, name) {
+  const hud = document.querySelector("#follow-hud");
+  if (!hud) return;
+  hud.classList.toggle("is-on", on);
+  const label = hud.querySelector("span");
+  if (label) label.textContent = on ? `正在跟著 ${name} 游` : "";
+  document.body.dataset.follow = on ? "on" : "off";
+}
+
+function updateFollowLabel() {
+  const el = document.querySelector("#follow-label");
+  if (!el) return;
+  const shown = tracks ? visibleIndividuals().filter((ind) => segmentsFor(ind).length) : [];
+  if (state.turtle !== "all") {
+    const ind = tracks.individuals.find((item) => item.id === state.turtle);
+    el.textContent = ind ? `你揹著氣瓶，正在跟著 ${ind.name} 游` : "你揹著氣瓶，正在水裡找海龜朋友";
+  } else if (shown.length === 1) {
+    el.textContent = `你揹著氣瓶，正在跟著 ${shown[0].name} 游`;
+  } else {
+    el.textContent = "你揹著氣瓶，正在水裡找海龜朋友";
+  }
+}
+
+
+function liftFollowView() {
+  if (window.innerWidth >= 980 || infoCard.hidden) return;
+  const cardH = Math.ceil(infoCard.getBoundingClientRect().height) || 112;
+  map.panBy([0, Math.round(cardH * 0.62)], { animate: false });
+}
+
 function animateRoutes(animations) {
   stopAnimation();
+  setFollowHud(false);
   if (reduceMotion.matches || !animations.length || !map.hasLayer(routeLayer)) return;
   const token = animToken;
-  const duration = 3200;
+  const follow = followCandidate(animations);
+  const duration = follow ? 7200 : 3600;
+  const overview = { center: map.getCenter(), zoom: map.getZoom() };
+  let followZoom = overview.zoom;
+  if (follow) {
+    followZoom = Math.min(8, Math.max(overview.zoom + 0.5, 6));
+    map.setView(follow.latlngs[0], followZoom, { animate: false });
+    setFollowHud(true, follow.ind.name);
+    setFollowFishingHidden(true);
+  }
   const swimmers = [];
   const paths = [];
+  let diver = null;
+  if (follow) {
+    diver = L.marker(follow.latlngs[0], {
+      icon: L.divIcon({
+        className: "follow-diver",
+        html: '<svg viewBox="0 0 220 340" aria-hidden="true"><use href="#diver-shape"></use></svg><span>你</span>',
+        iconSize: [54, 78],
+        iconAnchor: [27, 40],
+      }),
+      interactive: false,
+      keyboard: false,
+      zIndexOffset: 400,
+    }).addTo(routeLayer);
+    diver._isFollowDiver = true;
+  }
+  const placeDiver = (fraction) => {
+    if (!diver) return;
+    const here = pointAlong(follow.latlngs, fraction);
+    const prev = pointAlong(follow.latlngs, Math.max(0, fraction - 0.035));
+    const a = map.latLngToContainerPoint(here);
+    const b = map.latLngToContainerPoint(prev);
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+    let dist = Math.hypot(dx, dy);
+    if (dist < 1) { dx = -0.4; dy = 1; dist = Math.hypot(dx, dy); }
+    const gap = window.innerWidth < 700 ? 62 : 78;
+    diver.setLatLng(map.containerPointToLatLng([a.x + (dx / dist) * gap, a.y + (dy / dist) * gap]));
+  };
   animations.forEach(({ ind, line, latlngs }) => {
     const el = line.getElement && line.getElement();
     if (el && el.getTotalLength) {
@@ -670,14 +775,29 @@ function animateRoutes(animations) {
     const eased = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
     paths.forEach(({ el, len }) => { el.style.strokeDashoffset = `${len * (1 - eased)}`; });
     swimmers.forEach(({ swimmer, latlngs }) => swimmer.setLatLng(pointAlong(latlngs, eased)));
+    if (follow) {
+      const here = pointAlong(follow.latlngs, eased);
+      map.setView(here, followZoom, { animate: false });
+      liftFollowView();
+      placeDiver(eased);
+    }
     if (t < 1) {
       animFrame = requestAnimationFrame(step);
     } else {
       paths.forEach(({ el }) => { el.style.strokeDasharray = ""; el.style.strokeDashoffset = ""; });
       swimmers.forEach(({ swimmer }) => routeLayer.removeLayer(swimmer));
+      if (diver) routeLayer.removeLayer(diver);
       setStationaryMarkersHidden(false);
       animFrame = null;
       document.body.dataset.animation = "done";
+      if (follow) {
+        const end = pointAlong(follow.latlngs, 1);
+        map.setView(end, followZoom, { animate: false });
+        liftFollowView();
+        spreadMarkers();
+        setFollowHud(false);
+        setFollowFishingHidden(false);
+      }
     }
   };
   // 游動中的海龜會暫時取代停在旁邊的圖示，避免同一隻看起來像兩隻。
@@ -701,16 +821,19 @@ function render({ fit = true, animate = true } = {}) {
   document.querySelector("#view-kicker").textContent =
     state.year === "all" && state.period === "all" ? "全部年份 · 2015–2019" : periodLabel();
 
+  document.body.classList.toggle("is-single-turtle", state.turtle !== "all");
   const names = shown.map((s) => s.ind.name);
   let text = `${periodLabel()}：`;
-  if (!shown.length) text += state.turtle === "all" ? "這段期間沒有海龜定位紀錄。" : "這段期間沒有這隻海龜的定位紀錄。";
-  else text += `有 ${shown.length} 隻海龜的路線（${names.join("、")}）。`;
+  if (!shown.length) text += state.turtle === "all" ? "無海龜定位紀錄" : "這隻海龜此期間無定位紀錄";
+  else if (shown.length === 1) text += names[0];
+  else text += `${shown.length} 隻海龜路線`;
   statusBase = text;
   fishingScope = fishingInfo.available ? fishingInfo.scope : "";
   fishingAvailable = !!fishingInfo.available;
 
   updateFriendCards(new Set(shown.map((s) => s.ind.id)));
   updateInfoCard(new Set(shown.map((s) => s.ind.id)));
+  updateFollowLabel();
 
   syncFishingControl();
   if (fit && bounds.length) {
@@ -721,19 +844,25 @@ function render({ fit = true, animate = true } = {}) {
       Math.abs(box.getEast() - box.getWest()),
     );
     // 短路線（例如 2019 年的 Oki-8）要放大到路線本身看得見，不要停在太大的範圍。
-    // 短路線若放到第 10 級，Esri 海洋底圖會變成接近空白的淡色，並露出圖磚裡的橫線。
-    // 停在第 7 級，路線仍看得見，底圖也還看得到附近的海底地形。
+    // GEBCO 海底地形底圖到第 10 級仍有細節，短路線可以放近一點。
     const maxZoom = span < 1.2 ? 8 : span < 4 ? 8 : 7;
     const mobile = window.innerWidth < 980;
     const cardOpen = mobile && state.turtle !== "all" && !infoCard.hidden;
     const cardH = cardOpen ? Math.ceil(infoCard.getBoundingClientRect().height) : 0;
     const padBottom = cardOpen ? cardH + 28 : 24;
-    map.fitBounds(box.pad(span < 1.2 ? 0.35 : 0.16), {
+    const padded = box.pad(span < 1.2 ? 0.35 : 0.16);
+    map.fitBounds(padded, {
       animate: false,
       maxZoom,
       paddingTopLeft: [28, 36],
       paddingBottomRight: [28, padBottom],
     });
+    // fitBounds 有時會再往下取整。若算出的倍率更高，就用那個倍率，讓路線不要縮在畫面中間。
+    const wanted = Math.min(maxZoom, map.getBoundsZoom(padded, false, L.point(56, 36 + padBottom)));
+    if (wanted > map.getZoom() + 0.01) {
+      map.setView(padded.getCenter(), wanted, { animate: false });
+    }
+    if (cardOpen) liftFollowView();
   }
   spreadMarkers();
   if (animate) animateRoutes(animations);
@@ -776,6 +905,13 @@ function updateInfoCard(shownIds) {
   document.querySelector("#info-name").textContent = ind.name;
   document.querySelector("#info-id").textContent = `編號 ${ind.id}`;
   document.querySelector("#info-area").textContent = ind.release_area;
+  const fInfo = FORAGING_INFO[ind.name];
+  document.querySelector("#info-dest").textContent = fInfo ? fInfo.dest : "—";
+  const reasonEl = document.querySelector("#info-reason");
+  if (reasonEl) {
+    reasonEl.textContent = fInfo ? fInfo.reason : "";
+    reasonEl.hidden = !fInfo;
+  }
   document.querySelector("#info-start").textContent = ind.start;
   document.querySelector("#info-end").textContent = ind.end;
   document.querySelector("#info-days").textContent = `${ind.days.length.toLocaleString("zh-TW")} 天`;
@@ -784,8 +920,8 @@ function updateInfoCard(shownIds) {
   const period = document.querySelector("#info-period");
   const inView = shownIds.has(ind.id);
   period.textContent = inView
-    ? `地圖正在顯示：${periodLabel()}裡 ${ind.name} 的路線。`
-    : `${periodLabel()}沒有 ${ind.name} 的定位紀錄。牠的紀錄期間是 ${ind.start} 至 ${ind.end}。`;
+    ? `目前顯示：${periodLabel()} · ${ind.name}`
+    : `${periodLabel()}無 ${ind.name} 紀錄（追蹤期間 ${ind.start} 至 ${ind.end}）。`;
 }
 
 /* ---------- 控制項 ---------- */
@@ -952,7 +1088,8 @@ async function loadData() {
 
 
 function applyFishingLayers() {
-  const show = fishingAvailable && fishingWanted;
+  const closeView = state.turtle !== "all" || document.body.classList.contains("is-following");
+  const show = fishingAvailable && fishingWanted && !closeView;
   if (show) {
     fishingLayer.addTo(map);
     boatLayer.addTo(map);
@@ -981,20 +1118,25 @@ function syncFishingControl() {
 
 function updateFishingCopy() {
   const legendFishing = document.querySelector("#legend-fishing");
-  const shown = fishingAvailable && fishingWanted;
+  const closeView = state.turtle !== "all" || document.body.classList.contains("is-following");
+  const shown = fishingAvailable && fishingWanted && !closeView;
   legendFishing.hidden = !shown;
-  if (fishingAvailable && !fishingWanted) {
+  if (closeView) {
+    fishingNote.hidden = true;
+  } else if (!fishingAvailable) {
     fishingNote.hidden = false;
-    fishingNote.textContent = "漁船作業圖層已關閉，目前只顯示海龜路線。橘色格子和小船都沒有顯示。";
-  } else if (fishingAvailable && fishingWanted) {
+    fishingNote.textContent = `${state.year} 年無漁船作業資料（僅涵蓋 2017–2018 年）。`;
+  } else if (!fishingWanted) {
+    fishingNote.hidden = true;
+  } else if (state.year === "all") {
     fishingNote.hidden = false;
-    fishingNote.textContent = state.year === "all"
-      ? "漁船作業只涵蓋 2017–2018 年；2015、2016、2019 年只有海龜路線。橘色格子是累計作業小時，小船只是裝飾。"
-      : "橘色格子是累計漁船作業小時，不是船的數量；地圖上的小船只是裝飾。";
+    fishingNote.textContent = "漁船資料僅涵蓋 2017–2018 年；2015、2016、2019 年僅有海龜路線。";
+  } else {
+    fishingNote.hidden = true;
   }
   let extra = "";
-  if (fishingAvailable && fishingWanted) extra = `底色是${fishingScope}的漁船作業。`;
-  else if (fishingAvailable && !fishingWanted) extra = "漁船作業圖層已關閉，目前只顯示海龜路線。";
+  if (shown) extra = ` · 疊加 ${fishingScope} 漁船作業`;
+  else if (fishingAvailable && !fishingWanted && !closeView) extra = " · 已關閉漁船作業";
   viewStatus.textContent = statusBase + extra;
 }
 
@@ -1033,6 +1175,19 @@ map.on("zoomend", () => spreadMarkers());
 document.querySelector("#replay-btn").addEventListener("click", () => animateRoutes(lastAnimations));
 document.querySelector("#info-close").addEventListener("click", () => selectTurtle("all"));
 document.querySelector("#info-all").addEventListener("click", () => selectTurtle("all"));
+
+const layerControls = document.querySelector(".layer-controls");
+const controlCard = document.querySelector(".control-card");
+if (layerControls && controlCard) controlCard.appendChild(layerControls);
+
+const oceanFx = document.querySelector(".ocean-fx");
+if (oceanFx) document.querySelector("#map").appendChild(oceanFx);
+const followHud = document.createElement("div");
+followHud.id = "follow-hud";
+followHud.className = "follow-hud";
+followHud.setAttribute("aria-hidden", "true");
+followHud.innerHTML = "<i></i><span></span>";
+document.querySelector("#map").appendChild(followHud);
 
 loadData();
 

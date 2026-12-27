@@ -243,11 +243,16 @@ h1, h2, h3, p { margin-top: 0; }
   0%, 100% { transform: translate(0, 0) rotate(20deg); }
   50% { transform: translate(10px, 12px) rotate(28deg); }
 }
-.flipper { transform-box: fill-box; transform-origin: 80% 80%; animation: paddle 1.6s ease-in-out infinite; }
-.flipper-r { transform-origin: 20% 80%; animation-delay: 0.2s; }
-@keyframes paddle {
+.flipper { transform-box: view-box; }
+.flipper-l { transform-origin: 20px 24px; animation: paddleL 2s ease-in-out infinite; }
+.flipper-r { transform-origin: 44px 24px; animation: paddleR 2s ease-in-out infinite; animation-delay: 0.15s; }
+@keyframes paddleL {
   0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-18deg); }
+  50% { transform: rotate(-14deg); }
+}
+@keyframes paddleR {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(14deg); }
 }
 
 .scene-boat {
@@ -960,3 +965,1547 @@ footer p { margin: 0; }
 }
 
 .turtle-marker.is-animating-hidden { visibility: hidden; }
+/* ==========================================================
+   真實海洋 + 岸上揹氣瓶 + 沉浸式跟著海龜
+   ========================================================== */
+
+body {
+  color: #e7f6fb;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgb(120 210 230 / 18%), transparent 36rem),
+    linear-gradient(180deg, #0a4d68 0%, #06364c 28%, #04283a 62%, #021824 100%);
+}
+html { background: #021824; }
+
+.page-bubbles span:not(.page-ray) {
+  border-color: rgb(210 245 255 / 55%);
+  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 85%), rgb(150 220 240 / 12%) 62%);
+}
+.page-bubbles .page-ray {
+  background: linear-gradient(180deg, rgb(190 240 255 / 45%), rgb(190 240 255 / 0%) 72%);
+}
+
+/* ---------- 岸上：天空、海、沙灘、揹氣瓶的你 ---------- */
+.shore-hero {
+  min-height: 720px;
+  color: #12384a;
+  background: linear-gradient(180deg, #8fd4f2 0%, #c7ecfb 34%, #7ec8e4 52%, #1d7ea3 68%, #0d5d80 100%);
+}
+.shore-sky {
+  position: absolute;
+  inset: 0 0 48% 0;
+  background: linear-gradient(180deg, #79c8ee 0%, #bfe9fb 58%, #e7f7ff 100%);
+  pointer-events: none;
+}
+.shore-sun {
+  position: absolute;
+  top: 7%;
+  right: 16%;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, #fffdf2, #ffe08a 62%, #ffd166 100%);
+  box-shadow: 0 0 0 14px rgb(255 236 170 / 28%), 0 0 80px rgb(255 220 120 / 55%);
+  animation: sunGlow 6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes sunGlow {
+  from { transform: scale(1); filter: brightness(1); }
+  to { transform: scale(1.04); filter: brightness(1.08); }
+}
+.shore-sea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  height: 32%;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 35%), transparent 18%),
+    linear-gradient(180deg, #3aa7c8 0%, #1b7fa4 45%, #0e6288 100%);
+  pointer-events: none;
+  overflow: hidden;
+}
+.shore-sea::before,
+.shore-sea::after {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  height: 18px;
+  border-radius: 50%;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0%) 0 28px, rgb(255 255 255 / 38%) 28px 46px, rgb(255 255 255 / 0%) 46px 78px);
+  animation: seaShimmer 8s linear infinite;
+}
+.shore-sea::before { top: 18%; }
+.shore-sea::after { top: 48%; opacity: 0.55; animation-duration: 11s; animation-direction: reverse; }
+@keyframes seaShimmer {
+  from { transform: translateX(0); }
+  to { transform: translateX(78px); }
+}
+.shore-glint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 22%) 42%, transparent 54%);
+  animation: glintMove 9s ease-in-out infinite alternate;
+}
+@keyframes glintMove {
+  from { transform: translateX(-8%); opacity: 0.4; }
+  to { transform: translateX(10%); opacity: 0.85; }
+}
+.shore-sand {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: 0;
+  height: 28%;
+  background:
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 28%) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 60%, rgb(180 130 60 / 18%) 0 2px, transparent 3px),
+    linear-gradient(180deg, #f6e2b4 0%, #efd09a 45%, #e2bc7d 100%);
+  border-radius: 50% 50% 0 0 / 28% 28% 0 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.shore-foam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24%;
+  height: 28px;
+  z-index: 3;
+  background: radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 85%), rgb(255 255 255 / 0%) 70%);
+  animation: foamPulse 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes foamPulse {
+  0%, 100% { transform: translateY(0); opacity: 0.75; }
+  50% { transform: translateY(-6px); opacity: 1; }
+}
+.shore-diver {
+  position: absolute;
+  right: max(4%, calc(50% - 560px));
+  bottom: 4%;
+  z-index: 4;
+  width: 210px;
+  pointer-events: none;
+  filter: drop-shadow(0 16px 12px rgb(80 50 20 / 28%));
+  animation: diverBreathe 4.8s ease-in-out infinite;
+}
+.shore-diver .diver-svg { width: 100%; height: auto; display: block; }
+.diver-caption {
+  display: block;
+  margin-top: -8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(255 253 246 / 92%);
+  color: #12384a;
+  font-size: 0.86rem;
+  font-weight: 900;
+  text-align: center;
+  box-shadow: 0 4px 10px rgb(40 30 10 / 18%);
+}
+@keyframes diverBreathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.shore-hero .topbar { color: #12384a; }
+.shore-hero .brand { color: #0e3c52; text-shadow: none; }
+.shore-hero .topbar-note {
+  background: rgb(255 255 255 / 72%);
+  color: #0e3c52;
+}
+.shore-hero .hero-inner {
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+  padding: 28px 0 210px;
+  min-height: 560px;
+}
+.shore-hero .hero-kicker {
+  border-color: rgb(14 70 96 / 25%);
+  background: rgb(255 255 255 / 62%);
+  color: #0e4a64;
+}
+.shore-hero h1 {
+  color: #0c3d54;
+  text-shadow: 0 2px 0 rgb(255 255 255 / 45%);
+}
+.shore-hero h1 span {
+  color: #e36b45;
+  text-shadow: 0 2px 0 rgb(255 255 255 / 55%);
+}
+.shore-hero .hero-lead {
+  color: #16485c;
+  text-shadow: none;
+  font-weight: 700;
+}
+.shore-hero .hero-scene {
+  z-index: 3;
+  height: 380px;
+  margin-right: 150px;
+}
+.shore-hero .hero-rays { opacity: 0.25; }
+.shore-hero .bubbles { display: none; }
+.shore-hero .seabed,
+.shore-hero .hero-waves { display: none; }
+
+/* ---------- 下水 ---------- */
+.dive-entry {
+  position: relative;
+  z-index: 1;
+  margin-top: -1px;
+  padding: 28px 0 8px;
+  background:
+    linear-gradient(180deg, #0e6288 0%, #0a4d68 40%, #06364c 100%);
+  color: #eaf8fc;
+}
+.dive-entry::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -18px;
+  height: 36px;
+  background:
+    radial-gradient(ellipse at 20% 100%, #d7f4fb 0 18%, transparent 19%),
+    radial-gradient(ellipse at 50% 100%, #e7fbff 0 22%, transparent 23%),
+    radial-gradient(ellipse at 80% 100%, #d7f4fb 0 18%, transparent 19%);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.dive-entry-inner {
+  width: min(1240px, calc(100% - 48px));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+  align-items: center;
+  padding: 22px 26px;
+  border: 1px solid rgb(190 235 255 / 28%);
+  border-radius: 28px;
+  background: rgb(255 255 255 / 8%);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 18px 40px rgb(0 10 20 / 25%);
+}
+.dive-entry h2 { margin-bottom: 8px; font-size: clamp(1.4rem, 2.4vw, 2rem); }
+.dive-entry p { margin: 0; color: #d5eef6; }
+.dive-entry .section-kicker { color: #9fe7f5; }
+.dive-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dive-steps li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border-radius: 18px;
+  background: rgb(4 30 44 / 35%);
+  border: 1px solid rgb(190 235 255 / 22%);
+  text-align: center;
+  font-weight: 800;
+}
+.dive-steps strong {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f0b429;
+  color: #3a2a10;
+}
+
+/* ---------- 水下頁面卡片：玻璃 ---------- */
+.page-shell { margin-top: 22px; }
+.control-card, .map-card, .friend-card, .story-card, .guide-card {
+  border: 1px solid rgb(210 240 255 / 35%);
+  background: rgb(255 253 246 / 90%);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 50px rgb(0 8 16 / 35%), inset 0 1px 0 rgb(255 255 255 / 65%);
+  color: var(--ink);
+}
+.control-card { background: rgb(255 250 238 / 90%); }
+
+.dive-deck {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  margin-top: 14px;
+}
+.dive-buddy {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px 18px;
+  border-radius: 24px;
+  color: #eaf8fc;
+  background:
+    radial-gradient(circle at 50% 0%, rgb(150 230 255 / 28%), transparent 46%),
+    linear-gradient(180deg, #0d5d7c, #063246 70%, #042433);
+  border: 1px solid rgb(190 235 255 / 28%);
+  text-align: center;
+}
+.buddy-diver { width: 118px; animation: diverBreathe 4.8s ease-in-out infinite; }
+.buddy-diver .diver-svg { width: 100%; height: auto; display: block; }
+.buddy-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+  color: #9fe7f5;
+}
+.buddy-follow {
+  margin: 0;
+  font-weight: 900;
+  line-height: 1.35;
+  font-size: 1.02rem;
+}
+.buddy-note { margin: 0; color: #c5e6f0; font-size: 0.82rem; }
+.buddy-bubbles { position: absolute; inset: 0; pointer-events: none; }
+.buddy-bubbles span {
+  position: absolute;
+  bottom: -12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid rgb(220 250 255 / 70%);
+  animation: buddyRise 7s linear infinite;
+}
+.buddy-bubbles span:nth-child(1) { left: 18%; animation-delay: -1s; }
+.buddy-bubbles span:nth-child(2) { left: 42%; width: 7px; height: 7px; animation-delay: -3s; animation-duration: 6s; }
+.buddy-bubbles span:nth-child(3) { left: 68%; width: 12px; height: 12px; animation-delay: -2s; }
+.buddy-bubbles span:nth-child(4) { left: 82%; width: 6px; height: 6px; animation-delay: -4.5s; }
+@keyframes buddyRise {
+  from { transform: translateY(0); opacity: 0; }
+  15% { opacity: 0.8; }
+  to { transform: translateY(-280px); opacity: 0; }
+}
+
+.map-stage { margin-top: 0; }
+.map-wrap {
+  border: 10px solid #12384c;
+  border-radius: 28px;
+  box-shadow:
+    inset 0 0 0 3px rgb(170 230 245 / 35%),
+    0 0 0 2px #071c28,
+    0 18px 40px rgb(0 8 16 / 40%);
+  background: #063044;
+}
+#map { background: #0a4a66; }
+
+.ocean-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 450;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.ocean-caustics {
+  position: absolute;
+  inset: -20%;
+  opacity: 0.38;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgb(255 255 255 / 55%) 0 8%, transparent 16%),
+    radial-gradient(ellipse at 70% 20%, rgb(190 245 255 / 45%) 0 7%, transparent 15%),
+    radial-gradient(ellipse at 40% 70%, rgb(255 255 255 / 40%) 0 9%, transparent 18%),
+    radial-gradient(ellipse at 80% 75%, rgb(170 235 255 / 40%) 0 6%, transparent 14%),
+    radial-gradient(ellipse at 10% 80%, rgb(255 255 255 / 35%) 0 7%, transparent 15%);
+  background-size: 220px 180px;
+  animation: causticDrift 16s linear infinite;
+}
+@keyframes causticDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-40px, 24px, 0) scale(1.06); }
+  to { transform: translate3d(-80px, 0, 0) scale(1); }
+}
+.ocean-rays {
+  position: absolute;
+  inset: -10% -5% auto;
+  height: 80%;
+  background:
+    linear-gradient(108deg, transparent 12%, rgb(210 250 255 / 22%) 16%, transparent 22%),
+    linear-gradient(100deg, transparent 38%, rgb(255 255 255 / 16%) 43%, transparent 50%),
+    linear-gradient(114deg, transparent 64%, rgb(190 240 255 / 18%) 69%, transparent 76%);
+  animation: raySway 10s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+@keyframes raySway {
+  from { transform: translateX(-3%) skewX(-2deg); opacity: 0.55; }
+  to { transform: translateX(4%) skewX(2deg); opacity: 0.95; }
+}
+.ocean-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 42%, transparent 48%, rgb(1 18 32 / 28%) 100%),
+    linear-gradient(180deg, rgb(180 240 255 / 10%), transparent 22%, transparent 78%, rgb(1 16 28 / 28%));
+}
+.mask-rim {
+  position: absolute;
+  inset: 8px;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 2px rgb(210 245 255 / 18%), inset 0 0 40px rgb(0 20 36 / 22%);
+}
+.ocean-bubbles i {
+  position: absolute;
+  bottom: -16px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgb(230 250 255 / 75%);
+  background: radial-gradient(circle at 30% 30%, rgb(255 255 255 / 8%), rgb(180 230 245 / 12%));
+  animation: oceanRise 9s linear infinite;
+}
+.ocean-bubbles i:nth-child(1) { left: 8%; animation-delay: -1s; }
+.ocean-bubbles i:nth-child(2) { left: 18%; width: 8px; height: 8px; animation-delay: -4s; animation-duration: 7s; }
+.ocean-bubbles i:nth-child(3) { left: 46%; width: 14px; height: 14px; animation-delay: -2s; }
+.ocean-bubbles i:nth-child(4) { left: 63%; width: 7px; height: 7px; animation-delay: -6s; }
+.ocean-bubbles i:nth-child(5) { left: 78%; animation-delay: -3s; animation-duration: 11s; }
+.ocean-bubbles i:nth-child(6) { left: 90%; width: 9px; height: 9px; animation-delay: -5s; }
+@keyframes oceanRise {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  12% { opacity: 0.8; }
+  100% { transform: translateY(-120%) translateX(-12px); opacity: 0; }
+}
+
+.leaflet-tile-pane { filter: saturate(1.18) contrast(1.08) brightness(0.96); }
+
+.follow-hud {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 700;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgb(4 28 42 / 72%);
+  color: #f4fdff;
+  font-weight: 800;
+  font-size: 0.9rem;
+  border: 1px solid rgb(190 235 255 / 35%);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+.follow-hud.is-on { display: inline-flex; }
+.follow-hud i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7dffd2;
+  box-shadow: 0 0 0 4px rgb(125 255 210 / 25%);
+  animation: recPulse 1.4s ease-in-out infinite;
+}
+@keyframes recPulse {
+  50% { opacity: 0.35; }
+}
+
+.turtle-marker.is-swimmer .marker-bubble {
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 55%), 0 0 22px rgb(160 240 255 / 80%);
+}
+
+footer { color: #d5eef6; }
+
+@media (max-width: 980px) {
+  .dive-deck { grid-template-columns: 1fr; }
+  .dive-buddy {
+    flex-direction: row;
+    text-align: left;
+    align-items: center;
+    padding: 10px 12px;
+    gap: 12px;
+  }
+  .buddy-diver { width: 64px; flex: 0 0 auto; }
+  .buddy-note { display: none; }
+  .buddy-follow { font-size: 0.95rem; }
+  .dive-entry-inner { grid-template-columns: 1fr; width: calc(100% - 24px); }
+}
+
+@media (max-width: 860px) {
+  .shore-hero { min-height: 0; }
+  .shore-hero .hero-inner {
+    grid-template-columns: 1fr;
+    padding: 18px 0 250px;
+  }
+  .shore-hero .hero-scene {
+    height: 230px;
+    margin-right: 0;
+  }
+  .shore-diver {
+    right: 6%;
+    bottom: 2%;
+    width: 132px;
+  }
+  .shore-sun { width: 64px; height: 64px; right: 8%; top: 8%; }
+  .shore-hero .scene-turtle-a { width: 150px; height: 150px; right: 28%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shore-sun, .shore-sea::before, .shore-sea::after, .shore-glint, .shore-foam,
+  .shore-diver, .buddy-diver, .buddy-bubbles span, .ocean-caustics, .ocean-rays,
+  .ocean-bubbles i, .follow-hud i {
+    animation: none !important;
+  }
+  .ocean-bubbles i, .buddy-bubbles span { opacity: 0; }
+}
+
+.buddy-kicker { white-space: nowrap; }
+.buddy-copy { display: grid; gap: 2px; min-width: 0; }
+@media (max-width: 860px) {
+  .shore-hero .hero-inner { padding-bottom: 168px; }
+  .shore-diver { width: 118px; right: 4%; bottom: 1%; z-index: 5; }
+  .shore-hero .hero-scene { height: 200px; }
+  .diver-caption { font-size: 0.72rem; }
+}
+.ocean-depth {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(18 110 150 / 22%), rgb(4 62 98 / 34%));
+  mix-blend-mode: multiply;
+}
+.leaflet-tile-pane { filter: saturate(1.28) contrast(1.12) brightness(0.9) hue-rotate(-6deg); }
+@media (max-width: 860px) {
+  .shore-diver {
+    top: auto;
+    bottom: 18px;
+    right: 8px;
+    width: 108px;
+  }
+  .shore-hero .hero-inner { padding-bottom: 150px; }
+}
+.ocean-depth {
+  background: linear-gradient(180deg, rgb(10 92 138 / 42%), rgb(2 48 82 / 52%));
+  mix-blend-mode: multiply;
+}
+.ocean-caustics { opacity: 0.22; }
+@media (max-width: 860px) {
+  .shore-diver {
+    bottom: 168px;
+    right: 6px;
+    width: 92px;
+  }
+  .dive-steps li { font-size: 0.78rem; padding: 10px 4px; }
+  .dive-steps span { white-space: nowrap; }
+}
+.leaflet-tile-container img.leaflet-tile {
+  width: 257px !important;
+  height: 257px !important;
+}
+.ocean-caustics {
+  opacity: 0.16;
+  background-size: 140px 110px;
+}
+@media (max-width: 860px) {
+  .shore-diver { bottom: 210px; }
+  .diver-caption { font-size: 0.68rem; padding: 3px 6px; }
+}
+@media (max-width: 860px) {
+  .shore-diver { bottom: 250px; right: 10px; width: 86px; }
+  .shore-diver .diver-caption { white-space: nowrap; }
+}
+
+/* 跟著海龜時，揹氣瓶的你游在牠後面 */
+.follow-diver {
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+.follow-diver svg {
+  display: block;
+  width: 46px;
+  height: 68px;
+  filter: drop-shadow(0 6px 8px rgb(0 20 36 / 45%));
+}
+.follow-diver span {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(255 253 246 / 94%);
+  color: #12384a;
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.ocean-caustics {
+  opacity: 0.28;
+  background:
+    repeating-linear-gradient(118deg, transparent 0 18px, rgb(220 250 255 / 22%) 22px, transparent 28px 46px),
+    repeating-linear-gradient(28deg, transparent 0 26px, rgb(180 235 255 / 16%) 30px, transparent 36px 58px);
+  background-size: auto;
+}
+.ocean-depth {
+  background: linear-gradient(180deg, rgb(8 78 120 / 28%), rgb(2 42 74 / 40%));
+}
+
+/* ---------- 沉浸式全幅海洋 ---------- */
+.page-shell {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  position: relative;
+}
+.dive-entry {
+  background: linear-gradient(180deg, #0b4d68, #06364c);
+  padding: 18px 0 8px;
+}
+.dive-entry-inner {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 8px 0 18px;
+}
+
+.control-card {
+  position: absolute;
+  z-index: 1200;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  width: auto;
+  padding: 10px 12px 8px;
+  border: 1px solid rgb(190 235 255 / 28%);
+  border-radius: 22px;
+  background: rgb(4 28 44 / 62%);
+  color: #f4fdff;
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 10px 30px rgb(0 10 20 / 28%);
+}
+.control-card .control-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.control-card h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: #f4fdff;
+}
+.control-card .control-head p { margin: 0; color: #c5e6f0; font-size: 0.82rem; }
+.control-card .month-label { color: #d5f4fb; }
+.year-buttons, .month-buttons, .turtle-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.control-card .year-btn,
+.control-card .pill {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  background: rgb(255 255 255 / 88%);
+}
+.month-row, .turtle-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.map-card {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #043044;
+  box-shadow: none;
+  min-height: 100vh;
+  overflow: hidden;
+}
+.map-toolbar {
+  position: absolute;
+  z-index: 1100;
+  left: 12px;
+  right: 12px;
+  top: 148px;
+  align-items: center;
+  pointer-events: none;
+}
+.map-toolbar > * { pointer-events: auto; }
+.map-toolbar h2 {
+  margin: 0;
+  color: #f4fdff;
+  font-size: 1.05rem;
+  text-shadow: 0 2px 8px rgb(0 20 36 / 55%);
+}
+.map-toolbar .section-kicker {
+  color: #b8f0ff;
+  margin: 0;
+  text-shadow: 0 2px 8px rgb(0 20 36 / 55%);
+}
+.layer-controls .chip-toggle {
+  background: rgb(4 28 44 / 62%);
+  color: #f4fdff;
+  border-color: rgb(190 235 255 / 35%);
+  backdrop-filter: blur(12px);
+  padding: 4px 10px;
+}
+.view-status, .fishing-note {
+  position: absolute;
+  z-index: 1100;
+  left: 12px;
+  max-width: min(720px, calc(100% - 24px));
+  margin: 0;
+  pointer-events: none;
+}
+.view-status {
+  top: 196px;
+  color: #f4fdff;
+  font-size: 0.92rem;
+  text-shadow: 0 2px 8px rgb(0 16 28 / 70%);
+}
+.fishing-note {
+  top: 224px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgb(4 28 44 / 55%);
+  color: #ffe7b0;
+  font-size: 0.8rem;
+  backdrop-filter: blur(10px);
+}
+
+.dive-buddy { display: none; }
+.dive-deck, .map-stage, .map-wrap {
+  display: block;
+  margin: 0;
+  height: 100vh;
+  min-height: 640px;
+}
+.map-wrap {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #043044;
+  overflow: hidden;
+}
+#map {
+  width: 100%;
+  height: 100%;
+  min-height: 640px;
+  background: #0a4a66;
+}
+
+.map-stage { position: relative; }
+.map-stage > .info-card {
+  position: absolute;
+  z-index: 1150;
+  top: 168px;
+  right: 16px;
+  width: min(320px, calc(100% - 32px));
+  max-height: calc(100vh - 200px);
+  overflow: auto;
+  border-radius: 22px;
+  background: rgb(6 32 48 / 78%);
+  color: #f4fdff;
+  border: 1px solid rgb(190 235 255 / 30%);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 16px 40px rgb(0 8 16 / 35%);
+}
+.map-stage > .info-card .info-kicker,
+.map-stage > .info-card dt,
+.map-stage > .info-card .info-fine,
+.map-stage > .info-card .info-id { color: #c5e6f0; }
+.map-stage > .info-card dd,
+.map-stage > .info-card h3 { color: #fff; }
+
+.legend {
+  left: 12px;
+  right: auto;
+  bottom: 28px;
+  width: 210px;
+  border: 1px solid rgb(190 235 255 / 28%);
+  background: rgb(4 28 44 / 68%);
+  color: #f4fdff;
+  backdrop-filter: blur(12px);
+}
+.legend-block span, .legend-scale, .legend-fine { color: #d5eef6; }
+
+.friend-card, .story-grid, .guide-card {
+  width: min(1240px, calc(100% - 48px));
+  margin: 28px auto 0;
+}
+.guide-card { margin-bottom: 28px; }
+
+/* 光線從水面照下來，底部淡出，避免橫向接縫 */
+.ocean-rays {
+  inset: 0;
+  height: 100%;
+  background:
+    linear-gradient(108deg, transparent 12%, rgb(210 250 255 / 18%) 16%, transparent 22%),
+    linear-gradient(100deg, transparent 38%, rgb(255 255 255 / 12%) 43%, transparent 50%),
+    linear-gradient(114deg, transparent 64%, rgb(190 240 255 / 14%) 69%, transparent 76%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 88%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 88%);
+}
+.ocean-depth {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(120 210 235 / 10%), transparent 42%),
+    linear-gradient(180deg, rgb(4 70 110 / 10%), rgb(1 28 52 / 28%));
+  mix-blend-mode: multiply;
+}
+.ocean-caustics {
+  opacity: 0.2;
+}
+.mask-rim {
+  inset: 0;
+  border-radius: 0;
+  box-shadow: inset 0 0 80px rgb(0 16 32 / 28%);
+}
+.leaflet-tile-pane {
+  filter: saturate(1.42) contrast(1.18) brightness(0.84) hue-rotate(-8deg);
+}
+body.is-following .ocean-depth {
+  background:
+    radial-gradient(ellipse at 50% 8%, rgb(170 235 255 / 16%), transparent 46%),
+    linear-gradient(180deg, rgb(3 62 102 / 16%), rgb(1 22 44 / 38%));
+}
+body.is-following .ocean-caustics { opacity: 0.32; }
+body[data-follow="on"] .legend { opacity: 0.72; }
+
+.follow-hud {
+  top: auto;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 979px) {
+  .control-card {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    padding: 8px;
+    border-radius: 18px;
+  }
+  .control-card .control-head p { display: none; }
+  .map-toolbar {
+    top: 132px;
+    left: 8px;
+    right: 8px;
+  }
+  .map-toolbar h2 { font-size: 0.95rem; }
+  .view-status { top: 176px; left: 8px; font-size: 0.8rem; }
+  .fishing-note { top: 200px; left: 8px; }
+  #map { height: 100%; min-height: 640px; }
+  #map > .info-card,
+  .map-stage > .info-card {
+    top: 168px;
+    bottom: auto;
+    left: auto;
+    right: 8px;
+    width: min(250px, 68vw);
+    max-height: 34vh;
+    overflow: auto;
+    padding: 8px;
+  }
+  .legend {
+    width: 168px;
+    bottom: 18px;
+    left: 8px;
+    font-size: 0.74rem;
+  }
+  .follow-hud { bottom: 16px; }
+}
+
+@media (max-width: 860px) {
+  .dive-deck, .map-stage, .map-wrap, #map {
+    height: 100svh;
+    min-height: 620px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ocean-caustics, .ocean-rays, .ocean-bubbles i, .follow-hud i {
+    animation: none !important;
+  }
+}
+
+/* 控制列收成疊在海上的小工具列 */
+.control-card {
+  left: 12px;
+  right: auto;
+  width: min(980px, calc(100% - 24px));
+  padding: 8px 10px;
+}
+.control-card .control-head { margin-bottom: 4px; }
+.control-card .layer-controls {
+  margin-top: 6px;
+}
+.control-card .year-btn,
+.control-card .pill {
+  min-height: 32px;
+  padding: 3px 10px;
+  font-size: 0.86rem;
+}
+.map-toolbar {
+  top: auto;
+  bottom: 26px;
+  left: auto;
+  right: 12px;
+  width: auto;
+  justify-content: flex-end;
+}
+.map-toolbar h2, .map-toolbar .section-kicker { display: none; }
+.view-status {
+  top: auto;
+  bottom: 28px;
+  left: 236px;
+  max-width: min(520px, calc(100% - 420px));
+  font-size: 0.82rem;
+}
+.fishing-note {
+  top: auto;
+  bottom: 58px;
+  left: 236px;
+  max-width: min(520px, calc(100% - 420px));
+}
+.legend {
+  position: absolute;
+  width: 188px;
+  max-height: 210px;
+  overflow: hidden;
+  padding: 8px 10px;
+}
+.legend-fine, .legend-offset { display: none; }
+.legend-route { font-size: 0.76rem; }
+
+@media (max-width: 979px) {
+  .control-card {
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+  .map-toolbar { display: none; }
+  .view-status {
+    left: 8px;
+    right: 8px;
+    bottom: auto;
+    top: auto;
+    display: none;
+  }
+  .fishing-note {
+    left: 8px;
+    right: 8px;
+    bottom: 12px;
+    top: auto;
+    max-width: none;
+  }
+  .legend { display: none; }
+}
+
+/* 資料卡維持深色字，避免白字疊在淺色格子上看不見 */
+.map-stage > .info-card,
+#map > .info-card {
+  background: rgb(255 253 246 / 94%);
+  color: #12384a;
+  border: 1px solid rgb(255 255 255 / 70%);
+}
+.map-stage > .info-card .info-kicker,
+#map > .info-card .info-kicker { color: #0e6f86; }
+.map-stage > .info-card h3,
+#map > .info-card h3,
+.map-stage > .info-card dd,
+#map > .info-card dd { color: #12384a; }
+.map-stage > .info-card dt,
+#map > .info-card dt,
+.map-stage > .info-card .info-id,
+#map > .info-card .info-id,
+.map-stage > .info-card .info-fine,
+#map > .info-card .info-fine { color: #3d6474; }
+
+.legend { bottom: 78px; }
+.view-status, .fishing-note { left: 214px; }
+
+.leaflet-tile-pane {
+  filter: saturate(1.55) contrast(1.22) brightness(0.76) hue-rotate(-10deg);
+}
+
+@media (max-width: 979px) {
+  #map > .info-card {
+    top: auto !important;
+    bottom: 78px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-height: 118px !important;
+    overflow: hidden;
+    padding: 8px 10px !important;
+  }
+  #map > .info-card .info-fine,
+  #map > .info-card .info-period,
+  #map > .info-card .info-all,
+  #map > .info-card .info-id { display: none !important; }
+  #map > .info-card .info-avatar { width: 40px !important; height: 40px !important; }
+  #map > .info-card .info-list {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 4px !important;
+  }
+  .fishing-note {
+    bottom: 8px;
+    font-size: 0.72rem;
+    padding: 4px 8px;
+  }
+}
+@media (max-width: 979px) {
+  #map > .info-card {
+    top: 248px !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: 8px !important;
+    width: min(230px, 62vw) !important;
+    max-height: 150px !important;
+  }
+}
+
+
+/* realistic2 polish: soft underwater light, no grid caustics */
+.ocean-caustics {
+  opacity: 0.22;
+  background:
+    radial-gradient(ellipse 180px 90px at 18% 24%, rgb(210 250 255 / 28%), transparent 70%),
+    radial-gradient(ellipse 220px 110px at 62% 18%, rgb(170 230 255 / 22%), transparent 72%),
+    radial-gradient(ellipse 160px 80px at 42% 58%, rgb(230 252 255 / 16%), transparent 70%),
+    radial-gradient(ellipse 200px 100px at 82% 46%, rgb(180 235 255 / 18%), transparent 72%);
+  background-size: auto;
+  mix-blend-mode: screen;
+}
+body.is-following .ocean-caustics { opacity: 0.28; }
+.leaflet-tile-pane {
+  filter: saturate(1.62) contrast(1.26) brightness(0.7) hue-rotate(-8deg);
+}
+
+@media (max-width: 860px) {
+  #map > .info-card {
+    top: auto !important;
+    bottom: 58px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-height: 136px !important;
+  }
+}
+
+.ocean-depth {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgb(90 190 220 / 16%), transparent 40%),
+    linear-gradient(180deg, rgb(2 48 86 / 28%), rgb(0 18 40 / 48%));
+  mix-blend-mode: multiply;
+}
+body.is-following .ocean-depth {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(120 210 235 / 18%), transparent 38%),
+    linear-gradient(180deg, rgb(1 40 74 / 32%), rgb(0 12 30 / 55%));
+}
+
+
+/* realistic2b: shore squares, overlay collisions, richer water */
+.shore-sea::before,
+.shore-sea::after {
+  height: 14px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 34%) 18%, rgb(255 255 255 / 8%) 46%, rgb(255 255 255 / 30%) 72%, transparent 100%);
+  opacity: 0.7;
+}
+.shore-sea::after { opacity: 0.42; }
+
+.control-card {
+  width: min(1240px, calc(100% - 92px));
+}
+.control-card .year-btn[aria-pressed="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, #ff9a7d, #ff6f52);
+  border-color: #ffd27a;
+}
+.control-card .pill[aria-pressed="true"] {
+  color: #fff;
+  background: #0e7c96;
+  border-color: #7fe0ef;
+}
+
+.legend {
+  left: 12px;
+  bottom: 16px;
+  width: 176px;
+  max-height: 168px;
+}
+.fishing-note,
+.view-status {
+  left: 204px;
+  max-width: min(560px, calc(100% - 560px));
+}
+.fishing-note { bottom: 16px; }
+.view-status { bottom: 68px; }
+
+.leaflet-tile-pane {
+  filter: saturate(1.9) contrast(1.16) brightness(0.9) hue-rotate(-14deg);
+}
+.ocean-depth {
+  background:
+    radial-gradient(ellipse at 50% -6%, rgb(150 230 250 / 20%), transparent 40%),
+    linear-gradient(180deg, rgb(0 78 130 / 10%), rgb(0 36 84 / 26%));
+  mix-blend-mode: multiply;
+}
+body.is-following .ocean-depth {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(170 236 255 / 24%), transparent 42%),
+    linear-gradient(180deg, rgb(0 86 140 / 12%), rgb(0 30 78 / 30%));
+}
+.ocean-bubbles i {
+  width: 16px;
+  height: 16px;
+  border-color: rgb(236 252 255 / 90%);
+  box-shadow: inset 0 0 6px rgb(255 255 255 / 45%);
+}
+body.is-following .ocean-bubbles i { opacity: 0.95; }
+
+@media (max-width: 979px) {
+  .control-card { width: auto; }
+  body:has(#map > .info-card:not([hidden])) .fishing-note { display: none; }
+  .fishing-note { bottom: 10px; left: 8px; right: 8px; }
+}
+
+
+/* realistic2c: keep overlays from covering each other */
+@media (min-width: 980px) {
+  .control-card {
+    width: min(1120px, calc(100% - 92px));
+  }
+  body:has(.info-card:not([hidden])) .control-card {
+    width: min(980px, calc(100% - 380px));
+  }
+  .control-card .month-buttons,
+  .control-card .turtle-buttons {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .legend {
+    width: 168px;
+    max-height: none;
+    overflow: visible;
+    bottom: 14px;
+  }
+  .fishing-note,
+  .view-status {
+    left: 196px;
+    right: 360px;
+    max-width: none;
+  }
+  .fishing-note { bottom: 14px; }
+  .view-status { bottom: 62px; }
+  .map-stage > .info-card,
+  #map > .info-card {
+    right: 18px;
+    top: 176px;
+  }
+}
+.leaflet-tile-pane {
+  filter: saturate(1.75) contrast(1.2) brightness(0.82) hue-rotate(-18deg);
+}
+body.is-following .ocean-depth {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(120 220 245 / 18%), transparent 40%),
+    linear-gradient(180deg, rgb(0 70 130 / 18%), rgb(0 24 72 / 36%));
+}
+@media (max-width: 979px) {
+  .fishing-note,
+  .view-status {
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    width: auto;
+  }
+}
+
+
+
+/* ==========================================================================
+   PM / UX UAT 修正：岸邊構圖、海裡群游、手機按鈕不裁切、HUD 不重疊、深海跟隨
+   ========================================================================== */
+
+/* 1. 岸上開場：天空(0-40%) → 海平面與海(40%-78%) → 沙灘(78%-100%) */
+.shore-hero {
+  min-height: 700px;
+  padding-bottom: 0;
+}
+.shore-sky {
+  inset: 0 0 60% 0;
+}
+.shore-sun {
+  top: 6%;
+  right: 12%;
+  width: 84px;
+  height: 84px;
+}
+.shore-sea {
+  top: 40%;
+  height: 40%;
+}
+.shore-sand {
+  height: 24%;
+}
+.shore-foam {
+  bottom: 21%;
+}
+.shore-hero .hero-lead {
+  color: #0b2e40;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 45%);
+}
+.shore-hero .hero-inner {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 1.05fr);
+  align-items: start;
+  padding: 24px 0 100px;
+  min-height: 600px;
+}
+.shore-hero .hero-scene {
+  position: relative;
+  height: 340px;
+  margin-top: 170px; /* 頂端正好對齊 40% 海平面 */
+  margin-right: 140px;
+  overflow: visible;
+  z-index: 3;
+}
+/* 船剛好浮在海平面上 */
+.shore-hero .scene-boat {
+  top: -12px;
+  right: 6%;
+  left: auto;
+  bottom: auto;
+  width: 66px;
+}
+/* 三隻海龜、魚、水母全在海裡（低於海平面、高於沙灘），成群且各自有空隙 */
+.shore-hero .scene-turtle-a {
+  right: 16%;
+  top: 52px;
+  left: auto;
+  bottom: auto;
+  width: 186px;
+  height: 186px;
+}
+.shore-hero .scene-turtle-b {
+  left: 4%;
+  top: 128px;
+  right: auto;
+  bottom: auto;
+  width: 114px;
+  height: 114px;
+}
+.shore-hero .scene-turtle-c {
+  left: 16%;
+  top: 24px;
+  right: auto;
+  bottom: auto;
+  width: 78px;
+  height: 78px;
+}
+.shore-hero .scene-jelly {
+  right: 0%;
+  top: 158px;
+  left: auto;
+  bottom: auto;
+  width: 40px;
+}
+.shore-hero .scene-fish-a {
+  left: 38%;
+  top: 224px;
+  right: auto;
+  bottom: auto;
+  width: 44px;
+}
+.shore-hero .scene-fish-b {
+  right: 2%;
+  top: 66px;
+  left: auto;
+  bottom: auto;
+  width: 38px;
+}
+/* 岸上揹黃色氣瓶的你：穩穩站在沙灘上望向海裡 */
+.shore-diver {
+  right: max(3%, calc(50% - 580px));
+  bottom: 2%;
+  width: 162px;
+  z-index: 5;
+}
+
+@media (max-width: 860px) {
+  .shore-hero {
+    min-height: 0;
+  }
+  .shore-sky {
+    inset: 0 0 56% 0;
+  }
+  .shore-sun {
+    top: 4%;
+    right: 6%;
+    width: 60px;
+    height: 60px;
+  }
+  .shore-sea {
+    top: 44%;
+    height: 40%;
+  }
+  .shore-sand {
+    height: 18%;
+  }
+  .shore-foam {
+    bottom: 16%;
+  }
+  .shore-hero .hero-inner {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 8px 0 84px;
+    gap: 8px;
+  }
+  .shore-hero .hero-facts {
+    gap: 8px;
+  }
+  .shore-hero .hero-facts li {
+    padding: 8px 12px;
+  }
+  .shore-hero .hero-scene {
+    height: 185px;
+    margin-top: -4px;
+    margin-right: 0;
+    width: 100%;
+  }
+  /* 船在海面上 */
+  .shore-hero .scene-boat {
+    top: -12px;
+    right: 10%;
+    width: 48px;
+  }
+  /* 所有海龜與魚全都在海裡，完全不踩到沙灘 */
+  .shore-hero .scene-turtle-a {
+    left: 30%;
+    right: auto;
+    top: 22px;
+    width: 108px;
+    height: 108px;
+  }
+  .shore-hero .scene-turtle-b {
+    left: 2%;
+    top: 56px;
+    width: 72px;
+    height: 72px;
+  }
+  .shore-hero .scene-turtle-c {
+    left: 8%;
+    top: 0px;
+    width: 48px;
+    height: 48px;
+  }
+  .shore-hero .scene-jelly {
+    right: 26%;
+    top: 18px;
+    width: 30px;
+  }
+  .shore-hero .scene-fish-a {
+    left: 60%;
+    top: 74px;
+    width: 34px;
+  }
+  .shore-hero .scene-fish-b {
+    left: 56%;
+    top: 8px;
+    right: auto;
+    width: 30px;
+  }
+  .shore-diver {
+    right: 10px;
+    bottom: 2%;
+    width: 82px;
+    z-index: 6;
+  }
+}
+
+/* 2. 桌機 HUD 不重疊：精簡底部狀態列，跟隨中隱藏重複狀態列 */
+.legend {
+  bottom: 24px;
+  left: 12px;
+}
+#legend-fishing[hidden] + .legend-route {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+.view-status {
+  left: 214px;
+  bottom: 24px;
+  top: auto;
+  max-width: min(460px, calc(100% - 460px));
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(4 28 44 / 64%);
+  backdrop-filter: blur(10px);
+  font-size: 0.82rem;
+}
+.fishing-note {
+  left: 214px;
+  bottom: 62px;
+  top: auto;
+  max-width: min(460px, calc(100% - 460px));
+}
+body[data-follow="on"] .view-status {
+  opacity: 0;
+  pointer-events: none;
+}
+.follow-hud {
+  bottom: 24px;
+  z-index: 1180;
+}
+
+/* 3. 手機控制列不裁切：年份 6 顆完整一排無捲軸，月份與海龜清爽橫滑無醜捲軸 */
+@media (max-width: 979px) {
+  .control-card {
+    padding: 8px 10px;
+  }
+  .control-card .year-buttons {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .control-card .year-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 2px;
+    font-size: 0.78rem;
+    min-height: 32px;
+    text-align: center;
+  }
+  .control-card .month-buttons,
+  .control-card .turtle-buttons {
+    scrollbar-width: none;
+    padding-bottom: 0;
+    padding-right: 22px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+  }
+  .control-card .month-buttons::-webkit-scrollbar,
+  .control-card .turtle-buttons::-webkit-scrollbar {
+    display: none;
+  }
+  .control-card .pill {
+    min-height: 30px;
+    padding: 3px 9px;
+    font-size: 0.8rem;
+  }
+  .control-card .layer-controls {
+    gap: 6px;
+  }
+  .control-card .layer-controls .chip-toggle {
+    font-size: 0.78rem;
+    padding: 3px 8px;
+  }
+  #map > .info-card {
+    top: auto !important;
+    bottom: 58px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-height: 158px !important;
+    padding: 10px 12px !important;
+  }
+  .follow-hud {
+    bottom: 14px;
+  }
+  .fishing-note {
+    left: 10px;
+    right: 10px;
+    bottom: 12px;
+    max-width: none;
+  }
+}
+
+/* 4. 近距離跟隨海龜時，海水更有深海浸入感（不再像淡灰地圖） */
+body.is-following .leaflet-tile-pane,
+body.is-single-turtle .leaflet-tile-pane {
+  filter: saturate(1.8) contrast(1.28) brightness(0.64) hue-rotate(-14deg);
+}
+body.is-following .ocean-depth,
+body.is-single-turtle .ocean-depth {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(80 210 245 / 20%), transparent 46%),
+    linear-gradient(180deg, rgb(2 54 96 / 34%), rgb(1 22 48 / 58%));
+  mix-blend-mode: multiply;
+}
+body.is-following .ocean-caustics,
+body.is-single-turtle .ocean-caustics {
+  opacity: 0.34;
+}
+body.is-following .mask-rim,
+body.is-single-turtle .mask-rim {
+  box-shadow: inset 0 0 110px rgb(0 18 38 / 48%);
+}
+
+/* 資料卡：去向與白話原因（Okuyama et al. 2022） */
+.info-reason {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgb(14 111 134 / 10%);
+  color: #12384a;
+  font-size: 0.84rem;
+  line-height: 1.48;
+}
+@media (max-width: 979px) {
+  #map > .info-card {
+    max-height: 215px !important;
+    overflow-y: auto !important;
+  }
+  #map > .info-card .info-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+  /* 手機版卡片只保留最關鍵 4 欄（築巢地、去向、追蹤期間隱藏冗長筆數），避免要捲很久 */
+  #map > .info-card .info-list > div:nth-child(3),
+  #map > .info-card .info-list > div:nth-child(4),
+  #map > .info-card .info-list > div:nth-child(5),
+  #map > .info-card .info-list > div:nth-child(6) {
+    display: none;
+  }
+  #map > .info-card .info-reason {
+    margin: 6px 0 0;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+    line-height: 1.4;
+  }
+}
+
+/* 桌機資料卡加上去向與原因後，讓底部按鈕完整露出，不必捲動 */
+@media (min-width: 980px) {
+  .map-stage > .info-card {
+    padding: 14px 16px 14px;
+    max-height: calc(100vh - 188px);
+  }
+  .map-stage > .info-card .info-avatar { width: 68px; height: 68px; }
+  .map-stage > .info-card .info-avatar svg { width: 58px; height: 58px; }
+  .map-stage > .info-card .info-hero { margin-bottom: 8px; gap: 10px; }
+  .map-stage > .info-card .info-hero h3 { font-size: 1.55rem; }
+  .map-stage > .info-card .info-list { gap: 4px; margin-bottom: 8px; }
+  .map-stage > .info-card .info-list div { padding: 5px 10px; }
+  .map-stage > .info-card .info-reason { margin-top: 6px; padding: 6px 8px; }
+  .map-stage > .info-card .info-period { margin-bottom: 6px; padding: 6px 10px; }
+  .map-stage > .info-card .info-fine { margin-bottom: 8px; }
+}
