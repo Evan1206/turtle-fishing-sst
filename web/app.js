@@ -370,7 +370,17 @@ function spreadMarkers() {
   const n = pts.length;
   const parent = pts.map((_, i) => i);
   const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
-  const needOf = (a, b) => (a.size + b.size) / 2 + 12;
+  const halfW = (pt) => Math.max(pt.size, 56) / 2 + 4;
+  const topOf = (pt) => pt.size / 2 + 2;
+  const botOf = (pt) => pt.size / 2 + 22;
+  const overlaps = (a, b, gap = 8) => {
+    const sepX = halfW(a) + halfW(b) + gap;
+    const dx = Math.abs(b.ox - a.ox);
+    const dy = b.oy - a.oy;
+    const sepY = dy >= 0 ? botOf(a) + topOf(b) + gap : botOf(b) + topOf(a) + gap;
+    return dx < sepX && Math.abs(dy) < sepY;
+  };
+  const needOf = (a, b) => (a.size + b.size) / 2 + 28;
   for (let i = 0; i < n; i += 1) {
     for (let j = i + 1; j < n; j += 1) {
       if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < needOf(pts[i], pts[j])) {
@@ -389,7 +399,7 @@ function spreadMarkers() {
     const cx = group.reduce((sum, pt) => sum + pt.x, 0) / group.length;
     const cy = group.reduce((sum, pt) => sum + pt.y, 0) / group.length;
     const size = Math.max(...group.map((pt) => pt.size));
-    const gap = size + 18;
+    const gap = size + 36;
     const k = group.length;
     const radius = Math.max(gap * 0.75, k === 2 ? gap / 2 : gap / (2 * Math.sin(Math.PI / k)));
     group.forEach((pt, idx) => {
@@ -406,7 +416,7 @@ function spreadMarkers() {
         let dy = pts[j].oy - pts[i].oy;
         let d = Math.hypot(dx, dy);
         const need = needOf(pts[i], pts[j]) + 6;
-        if (d < need) {
+        if (overlaps(pts[i], pts[j]) || d < need) {
           if (d < 0.01) { dx = 1; dy = 0; d = 1; }
           const push = (need - d) / 2;
           const ux = dx / d;
@@ -422,16 +432,42 @@ function spreadMarkers() {
     if (!moved) break;
   }
   const mapSize = map.getSize();
-  const pad = 46;
-  pts.forEach((pt) => {
-    pt.ox = Math.min(mapSize.x - pad, Math.max(pad, pt.ox));
-    pt.oy = Math.min(mapSize.y - pad - 16, Math.max(pad, pt.oy));
-    // 右上角是縮放按鈕，圖示不要壓在上面。
-    if (pt.ox > mapSize.x - 78 && pt.oy < 96) {
-      pt.ox = mapSize.x - 86;
-      pt.oy = Math.max(pt.oy, 108);
+  const clampPts = () => {
+    pts.forEach((pt) => {
+      const left = halfW(pt) + 6;
+      const right = mapSize.x - halfW(pt) - 6;
+      const top = topOf(pt) + 6;
+      const bottom = mapSize.y - botOf(pt) - 6;
+      pt.ox = Math.min(right, Math.max(left, pt.ox));
+      pt.oy = Math.min(bottom, Math.max(top, pt.oy));
+      // 右上角是縮放按鈕，圖示和名字都不要壓在上面。
+      if (pt.ox + halfW(pt) > mapSize.x - 56 && pt.oy - topOf(pt) < 100) {
+        pt.ox = Math.min(pt.ox, mapSize.x - 62 - halfW(pt));
+        pt.oy = Math.max(pt.oy, 108 + topOf(pt));
+      }
+    });
+  };
+  clampPts();
+  for (let iter = 0; iter < 60; iter += 1) {
+    let moved = false;
+    for (let i = 0; i < n; i += 1) {
+      for (let j = i + 1; j < n; j += 1) {
+        if (!overlaps(pts[i], pts[j], 6)) continue;
+        let dx = pts[j].ox - pts[i].ox;
+        let dy = pts[j].oy - pts[i].oy;
+        let d = Math.hypot(dx, dy);
+        if (d < 0.01) { dx = 1; dy = 0.2; d = Math.hypot(dx, dy); }
+        const push = 4;
+        pts[i].ox -= (dx / d) * push;
+        pts[i].oy -= (dy / d) * push;
+        pts[j].ox += (dx / d) * push;
+        pts[j].oy += (dy / d) * push;
+        moved = true;
+      }
     }
-  });
+    clampPts();
+    if (!moved) break;
+  }
   pts.forEach((pt) => {
     const dist = Math.hypot(pt.ox - pt.x, pt.oy - pt.y);
     const el = pt.item.marker.getElement();
@@ -460,8 +496,54 @@ function spreadMarkers() {
       interactive: false,
     }).addTo(leaderLayer);
   });
+  offsetCoveredRoute();
   separateBoats();
   updateOffsetNote();
+}
+
+/* 只有一隻海龜時，圖示若蓋住短路線，就把圖示挪到路線旁邊，並用虛線連回真正的最後位置。 */
+function offsetCoveredRoute() {
+  if (turtleMarkers.length !== 1) return;
+  const item = turtleMarkers[0];
+  const paths = [];
+  routeLayer.eachLayer((layer) => {
+    if (layer instanceof L.Polyline && !(layer instanceof L.Polygon) && layer.getLatLngs) {
+      const lls = layer.getLatLngs();
+      if (Array.isArray(lls) && lls.length >= 2 && lls[0] && lls[0].lat !== undefined) paths.push(lls);
+    }
+  });
+  if (!paths.length) return;
+  const pts = paths.flat().map((ll) => map.latLngToContainerPoint(ll));
+  const minX = Math.min(...pts.map((p) => p.x));
+  const maxX = Math.max(...pts.map((p) => p.x));
+  const minY = Math.min(...pts.map((p) => p.y));
+  const maxY = Math.max(...pts.map((p) => p.y));
+  const markerPt = map.latLngToContainerPoint(item.marker.getLatLng());
+  const size = item.size;
+  const covers = markerPt.x + size * 0.55 > minX && markerPt.x - size * 0.55 < maxX
+    && markerPt.y + size * 0.55 > minY && markerPt.y - size * 0.55 < maxY;
+  const routeSmall = (maxX - minX) < 180 && (maxY - minY) < 180;
+  if (!covers || !routeSmall) return;
+  const mapSize = map.getSize();
+  const candidates = [
+    [maxX + size * 0.85, (minY + maxY) / 2],
+    [minX - size * 0.85, (minY + maxY) / 2],
+    [(minX + maxX) / 2, maxY + size * 0.9],
+    [(minX + maxX) / 2, minY - size * 0.9],
+  ];
+  const fits = ([x, y]) => x > 40 && x < mapSize.x - 40 && y > 36 && y < mapSize.y - 48;
+  const spot = candidates.find(fits) || candidates[0];
+  const shown = map.containerPointToLatLng(spot);
+  item.marker.setLatLng(shown);
+  const el = item.marker.getElement();
+  if (el) el.classList.add("is-spread");
+  const look = lookOf.get(item.ind.id);
+  L.polyline([item.trueLatLng, shown], {
+    color: "#6b5344", weight: 1.6, opacity: 0.75, dashArray: "3 4", interactive: false,
+  }).addTo(leaderLayer);
+  L.circleMarker(item.trueLatLng, {
+    radius: 4, color: "#fff", weight: 1.5, fillColor: look.shellDark, fillOpacity: 1, interactive: false,
+  }).addTo(leaderLayer);
 }
 
 function updateOffsetNote() {
@@ -620,8 +702,19 @@ function render({ fit = true, animate = true } = {}) {
       Math.abs(box.getEast() - box.getWest()),
     );
     // 短路線（例如 2019 年的 Oki-8）要放大到路線本身看得見，不要停在太大的範圍。
-    const maxZoom = span < 1.2 ? 10 : span < 4 ? 8 : 7;
-    map.fitBounds(box.pad(span < 1.2 ? 0.8 : 0.16), { animate: false, maxZoom });
+    // 短路線若放到第 10 級，Esri 海洋底圖會變成接近空白的淡色，並露出圖磚裡的橫線。
+    // 停在第 7 級，路線仍看得見，底圖也還看得到附近的海底地形。
+    const maxZoom = span < 1.2 ? 8 : span < 4 ? 8 : 7;
+    const mobile = window.innerWidth < 980;
+    const cardOpen = mobile && state.turtle !== "all" && !infoCard.hidden;
+    const cardH = cardOpen ? Math.ceil(infoCard.getBoundingClientRect().height) : 0;
+    const padBottom = cardOpen ? cardH + 28 : 24;
+    map.fitBounds(box.pad(span < 1.2 ? 0.35 : 0.16), {
+      animate: false,
+      maxZoom,
+      paddingTopLeft: [28, 36],
+      paddingBottomRight: [28, padBottom],
+    });
   }
   spreadMarkers();
   if (animate) animateRoutes(animations);
@@ -871,6 +964,15 @@ function updateFishingCopy() {
   const legendFishing = document.querySelector("#legend-fishing");
   const shown = fishingAvailable && fishingWanted;
   legendFishing.hidden = !shown;
+  if (fishingAvailable && !fishingWanted) {
+    fishingNote.hidden = false;
+    fishingNote.textContent = "漁船作業圖層已關閉，目前只顯示海龜路線。橘色格子和小船都沒有顯示。";
+  } else if (fishingAvailable && fishingWanted) {
+    fishingNote.hidden = false;
+    fishingNote.textContent = state.year === "all"
+      ? "漁船作業只涵蓋 2017–2018 年；2015、2016、2019 年只有海龜路線。橘色格子是累計作業小時，小船只是裝飾。"
+      : "橘色格子是累計漁船作業小時，不是船的數量；地圖上的小船只是裝飾。";
+  }
   let extra = "";
   if (fishingAvailable && fishingWanted) extra = `底色是${fishingScope}的漁船作業。`;
   else if (fishingAvailable && !fishingWanted) extra = "漁船作業圖層已關閉，目前只顯示海龜路線。";

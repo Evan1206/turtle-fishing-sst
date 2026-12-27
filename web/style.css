@@ -824,3 +824,23 @@ footer p { margin: 0; }
 @media (max-width: 979px) {
   #map > .info-card .info-list dd { white-space: nowrap; font-size: 0.72rem; letter-spacing: -0.02em; }
 }
+
+
+/* ---------- 第二輪修正：手機資料卡與地圖高度 ---------- */
+@media (max-width: 979px) {
+  #map { height: 560px; min-height: 520px; }
+  #map > .info-card {
+    max-height: none;
+    overflow: visible;
+    bottom: 10px;
+    padding: 8px 10px 8px;
+  }
+  #map > .info-card .info-kicker { display: none; }
+  #map > .info-card .info-period { display: none; }
+  #map > .info-card .info-hero { margin-bottom: 6px; }
+}
+
+/* 圖磚接縫：Leaflet 的 plus-lighter 會讓相鄰圖磚重疊處變亮，形成橫線。 */
+.leaflet-container img.leaflet-tile {
+  mix-blend-mode: normal;
+}
