@@ -2933,3 +2933,341 @@ body.is-single-turtle .mask-rim {
     height: 42px;
   }
 }
+/* ==========================================================================
+   2026 開場改版：暮色深海的岸邊。參考 OceanX 2025 的深色電影感與巨型標題、
+   Olympic 船隊追蹤的深色地圖與發光軌跡、Global Fishing Watch 的資料層次。
+   ========================================================================== */
+.shore-hero {
+  min-height: max(720px, 100svh);
+  color: #eaf8ff;
+  background: #020b16;
+  isolation: isolate;
+}
+.shore-sky {
+  inset: 0 0 60% 0;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, rgb(255 255 255 / 80%), transparent 60%),
+    radial-gradient(1.2px 1.2px at 22% 9%, rgb(255 255 255 / 60%), transparent 60%),
+    radial-gradient(1.4px 1.4px at 34% 24%, rgb(255 255 255 / 55%), transparent 60%),
+    radial-gradient(1.6px 1.6px at 47% 12%, rgb(255 255 255 / 70%), transparent 60%),
+    radial-gradient(1.2px 1.2px at 58% 28%, rgb(255 255 255 / 50%), transparent 60%),
+    radial-gradient(1.5px 1.5px at 66% 7%, rgb(255 255 255 / 65%), transparent 60%),
+    radial-gradient(1.2px 1.2px at 91% 30%, rgb(255 255 255 / 50%), transparent 60%),
+    radial-gradient(1.4px 1.4px at 8% 32%, rgb(255 255 255 / 45%), transparent 60%),
+    radial-gradient(ellipse 46% 70% at 86% 100%, rgb(255 168 110 / 42%), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 20% 110%, rgb(40 150 200 / 30%), transparent 70%),
+    linear-gradient(180deg, #01060e 0%, #041428 45%, #0a2c4a 82%, #164a6a 100%);
+}
+.shore-sun {
+  top: 9%;
+  right: 11%;
+  width: 70px;
+  height: 70px;
+  background: radial-gradient(circle at 38% 36%, #ffffff, #e6f4ff 55%, #b9d8ee 100%);
+  box-shadow: 0 0 0 14px rgb(200 230 255 / 8%), 0 0 90px 30px rgb(170 215 255 / 28%);
+  opacity: 0.95;
+}
+.shore-sea {
+  top: 40%;
+  height: 40%;
+  background:
+    radial-gradient(ellipse 40% 30% at 86% 0%, rgb(255 190 130 / 38%), transparent 70%),
+    linear-gradient(180deg, #1d6f93 0%, #0e4f72 22%, #083a58 50%, #04263d 78%, #021a2c 100%);
+}
+.shore-sea::before,
+.shore-sea::after {
+  background: repeating-linear-gradient(90deg, rgb(190 240 255 / 0%) 0 28px, rgb(190 240 255 / 22%) 28px 46px, rgb(190 240 255 / 0%) 46px 78px);
+}
+.shore-glint {
+  background:
+    linear-gradient(180deg, rgb(255 214 170 / 22%), transparent 10%),
+    linear-gradient(105deg, transparent 30%, rgb(170 240 255 / 14%) 42%, transparent 54%);
+}
+.shore-horizon {
+  position: absolute;
+  left: 0; right: 0;
+  top: 40%;
+  height: 2px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(120 220 255 / 15%), rgb(170 235 255 / 70%) 45%, rgb(255 206 150 / 95%) 86%, rgb(255 206 150 / 30%));
+  box-shadow: 0 0 18px 4px rgb(140 225 255 / 35%), 0 -26px 60px rgb(255 180 120 / 18%);
+}
+.shore-tracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+.track-line {
+  fill: none;
+  stroke: url(#track-fade);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 10 12;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 6px rgb(120 235 255 / 70%));
+  animation: trackFlow 6s linear infinite;
+  opacity: 0.75;
+}
+.track-line-2 { animation-duration: 8s; opacity: 0.55; }
+.track-line-3 { animation-duration: 7s; opacity: 0.45; }
+.track-dots circle { fill: #d8fbff; filter: drop-shadow(0 0 6px #7ff0ff); }
+@keyframes trackFlow { to { stroke-dashoffset: -220; } }
+
+.shore-sand {
+  height: 24%;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 0%, rgb(255 214 170 / 22%), transparent 70%),
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 10%) 0 2px, transparent 3px),
+    linear-gradient(180deg, #cdb489 0%, #a98f66 40%, #6f5c42 100%);
+  box-shadow: inset 0 14px 30px rgb(255 236 200 / 12%);
+}
+.shore-foam {
+  bottom: 21%;
+  background: radial-gradient(ellipse at 50% 0%, rgb(210 245 255 / 70%), rgb(210 245 255 / 0%) 70%);
+}
+.shore-hero::after {
+  background:
+    linear-gradient(118deg, transparent 58%, rgb(170 235 255 / 10%) 62%, transparent 68%),
+    linear-gradient(112deg, transparent 70%, rgb(190 240 255 / 9%) 74%, transparent 80%),
+    linear-gradient(124deg, transparent 80%, rgb(255 220 180 / 10%) 84%, transparent 89%);
+  mix-blend-mode: screen;
+  z-index: 2;
+}
+.shore-hero .hero-rays { opacity: 0.5; z-index: 2; }
+
+/* 導覽：細緻玻璃 */
+.shore-hero .topbar {
+  margin-top: 16px;
+  padding: 6px 8px 6px 6px;
+  background: rgb(6 22 38 / 45%);
+  border: 1px solid rgb(170 230 255 / 18%);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 30%);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+.shore-hero .brand { color: #f2fbff; text-shadow: none; letter-spacing: 0.02em; }
+.shore-hero .topbar-note {
+  background: transparent;
+  border: 1px solid rgb(170 230 255 / 22%);
+  color: #bfe9f7;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+
+/* 標題：巨型、留白、發光 */
+.shore-hero .hero-inner {
+  position: relative;
+  z-index: 4;
+}
+.shore-hero .hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8fe6f7;
+  font-size: 0.82rem;
+  letter-spacing: 0.32em;
+  font-weight: 800;
+}
+.shore-hero .hero-kicker::before {
+  content: "";
+  width: 7px; height: 7px;
+  border-radius: 2px;
+  background: #ff8a6a;
+  box-shadow: 0 0 12px #ff8a6a;
+}
+.shore-hero h1 {
+  margin-top: 14px;
+  font-size: clamp(3.4rem, 7.6vw, 6.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #f6fcff;
+  text-shadow: 0 0 40px rgb(120 220 255 / 25%), 0 2px 30px rgb(0 0 0 / 45%);
+}
+.shore-hero h1 span {
+  background: linear-gradient(100deg, #9ff3ff 0%, #5fd3f0 40%, #ffb27a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px rgb(95 211 240 / 35%));
+}
+.shore-hero .hero-lead {
+  color: #cfe9f3;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 50%);
+  font-weight: 500;
+  max-width: 28rem;
+}
+.shore-hero .btn-primary {
+  gap: 10px;
+  padding: 13px 26px;
+  background: #f4fbff;
+  color: #031a2a;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 40%), 0 10px 40px rgb(120 225 255 / 35%);
+}
+.shore-hero .btn-primary::after {
+  content: "";
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: #ff7a59;
+  box-shadow: 0 0 10px #ff7a59;
+}
+.shore-hero .btn-ghost {
+  background: rgb(255 255 255 / 6%);
+  color: #eaf8ff;
+  border: 1px solid rgb(180 235 255 / 35%);
+  box-shadow: none;
+  backdrop-filter: blur(10px);
+}
+.shore-hero .hero-facts { gap: 0; }
+.shore-hero .hero-facts li {
+  min-width: 0;
+  padding: 4px 22px 4px 0;
+  margin-right: 22px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-right: 1px solid rgb(170 230 255 / 22%);
+  color: #f2fbff;
+}
+.shore-hero .hero-facts li:last-child { border-right: 0; margin-right: 0; }
+.shore-hero .hero-facts strong { font-size: 1.35rem; letter-spacing: 0.01em; }
+.shore-hero .hero-facts span { color: #9fd3e4; }
+
+/* 海龜群：聲納光圈，呼應 OceanX 的圓形光暈 */
+.scene-sonar {
+  position: absolute;
+  right: 16%;
+  top: 52px;
+  width: 186px;
+  height: 186px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgb(120 230 255 / 22%) 0%, rgb(120 230 255 / 8%) 45%, transparent 70%);
+  transform: scale(1.9);
+  z-index: 0;
+}
+.scene-sonar::before,
+.scene-sonar::after {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  border: 1px solid rgb(150 235 255 / 35%);
+  animation: sonarPulse 5s ease-out infinite;
+}
+.scene-sonar::after { inset: -62%; animation-delay: 2.5s; border-color: rgb(150 235 255 / 22%); }
+@keyframes sonarPulse {
+  0% { transform: scale(0.8); opacity: 0.9; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+.shore-hero .scene-turtle { z-index: 1; }
+.shore-hero .scene-turtle svg {
+  filter: drop-shadow(0 0 14px rgb(130 235 255 / 35%)) drop-shadow(0 10px 10px rgb(0 10 20 / 45%));
+}
+.shore-hero .scene-jelly,
+.shore-hero .scene-fish,
+.shore-hero .scene-boat { filter: drop-shadow(0 0 10px rgb(160 235 255 / 30%)); }
+.shore-diver { filter: drop-shadow(0 0 18px rgb(255 200 130 / 18%)) drop-shadow(0 14px 10px rgb(0 0 0 / 45%)); }
+
+.dive-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #f4e6cf;
+  font-size: 0.72rem;
+  letter-spacing: 0.3em;
+  text-decoration: none;
+  opacity: 0.85;
+}
+.dive-cue span {
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(180deg, transparent, #f4e6cf);
+  animation: cueDrop 2.2s ease-in-out infinite;
+}
+@keyframes cueDrop { 0%, 100% { transform: scaleY(0.5); transform-origin: top; opacity: 0.4; } 50% { transform: scaleY(1); opacity: 1; } }
+
+@media (min-width: 861px) {
+  .shore-hero .hero-inner { padding-top: 56px; }
+}
+
+@media (max-width: 860px) {
+  .shore-hero { min-height: 0; }
+  .shore-sun { width: 46px; height: 46px; top: 9%; right: 8%; }
+  .shore-hero .topbar { margin-top: 10px; }
+  .shore-hero h1 { font-size: clamp(3rem, 15vw, 4.4rem); }
+  .shore-hero .hero-kicker { letter-spacing: 0.22em; font-size: 0.74rem; }
+  .shore-hero .hero-facts li { padding-right: 14px; margin-right: 14px; }
+  .shore-hero .hero-facts strong { font-size: 1.1rem; }
+  .scene-sonar {
+    left: 30%;
+    right: auto;
+    top: 22px;
+    width: 108px;
+    height: 108px;
+  }
+  .dive-cue { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-line, .scene-sonar::before, .scene-sonar::after, .dive-cue span { animation: none !important; }
+}
+
+/* ---- 修正：海平面與沙灘改用固定位置，對齊海龜群，不隨開場高度百分比漂移 ---- */
+@media (min-width: 861px) {
+  .shore-sky { inset: 0 0 auto 0; height: 326px; }
+  .shore-sea { top: 326px; height: auto; bottom: 0; }
+  .shore-horizon { top: 326px; }
+  .shore-sand { height: auto; top: calc(100% - 318px); bottom: 0; }
+  .shore-foam { bottom: auto; top: calc(100% - 330px); }
+  .shore-tracks { clip-path: inset(326px 0 300px 0); }
+}
+@media (max-width: 860px) {
+  .shore-hero { min-height: 0; padding-bottom: 0; }
+  .shore-sky { inset: 0 0 auto 0; height: 46%; }
+  .shore-sea { top: 46%; height: auto; bottom: 0; }
+  .shore-horizon { top: 46%; }
+  .shore-sand { height: 150px; top: auto; bottom: 0; }
+  .shore-foam { bottom: 138px; }
+  .shore-hero .hero-scene { margin-bottom: 26px; }
+  .shore-tracks { clip-path: inset(40% 0 140px 0); }
+}
+
+/* ---- 桌機：文字區收緊，讓資料列留在海裡、不被沙灘蓋住 ---- */
+@media (min-width: 861px) {
+  .shore-hero .hero-inner { padding-bottom: 40px; }
+  .shore-hero h1 { font-size: clamp(3.2rem, 6.4vw, 5.6rem); margin-bottom: 12px; }
+  .shore-hero .hero-lead { margin-bottom: 16px; }
+  .shore-hero .hero-actions { margin-bottom: 16px; }
+}
+
+/* ---- 手機：海平面固定在說明文字與按鈕之間，不穿過按鈕 ---- */
+@media (max-width: 860px) {
+  .shore-sky { height: 322px; }
+  .shore-sea { top: 322px; }
+  .shore-horizon { top: 322px; }
+}
+@media (max-width: 374px) {
+  .shore-sky { height: 316px; }
+  .shore-sea { top: 316px; }
+  .shore-horizon { top: 316px; }
+}
+
+/* ---- 手機：聲納圈縮小，不壓到沙灘與岸上的你 ---- */
+@media (max-width: 860px) {
+  .scene-sonar { transform: scale(1.35); background: radial-gradient(circle, rgb(120 230 255 / 18%) 0%, rgb(120 230 255 / 6%) 50%, transparent 72%); }
+  .scene-sonar::before { inset: -18%; }
+  .scene-sonar::after { inset: -36%; }
+}

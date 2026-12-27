@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=18">
+    <link rel="stylesheet" href="./style.css?v=19">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -75,6 +75,23 @@
       <div class="shore-sea" aria-hidden="true">
         <span class="shore-glint"></span>
       </div>
+      <svg class="shore-tracks" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="track-fade" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#7ff0ff" stop-opacity="0"></stop>
+            <stop offset="0.35" stop-color="#7ff0ff" stop-opacity="0.9"></stop>
+            <stop offset="1" stop-color="#ffd27a" stop-opacity="0.55"></stop>
+          </linearGradient>
+        </defs>
+        <path class="track-line track-line-1" d="M470 470 C 560 420, 640 520, 760 470 S 960 400, 1080 455 S 1280 520, 1440 430"></path>
+        <path class="track-line track-line-2" d="M520 560 C 640 600, 720 500, 860 545 S 1040 610, 1180 540 S 1340 470, 1440 520"></path>
+        <path class="track-line track-line-3" d="M440 520 C 520 560, 600 470, 700 520 S 820 600, 940 520"></path>
+        <g class="track-dots">
+          <circle cx="760" cy="470" r="3"></circle><circle cx="1080" cy="455" r="3"></circle>
+          <circle cx="860" cy="545" r="3"></circle><circle cx="1180" cy="540" r="3"></circle>
+        </g>
+      </svg>
+      <div class="shore-horizon" aria-hidden="true"></div>
       <div class="shore-diver" aria-hidden="true">
         <svg class="diver-svg" viewBox="0 0 220 340" aria-hidden="true" focusable="false">
             <ellipse cx="72" cy="322" rx="38" ry="11" fill="#176f8c" transform="rotate(-16 72 322)"></ellipse>
@@ -141,6 +158,7 @@
         </div>
 
         <div class="hero-scene" aria-hidden="true">
+          <span class="scene-sonar"></span>
           <div class="scene-turtle scene-turtle-a" id="scene-turtle-a"></div>
           <div class="scene-turtle scene-turtle-b" id="scene-turtle-b"></div>
           <div class="scene-turtle scene-turtle-c" id="scene-turtle-c"></div>
@@ -188,6 +206,7 @@
           <path class="wave wave-front" d="M0 56 C 160 20 320 84 520 52 C 700 24 880 80 1060 50 C 1240 22 1360 64 1440 50 L1440 90 L0 90 Z"></path>
         </svg>
       </div>
+      <a class="dive-cue" href="#how" aria-hidden="true" tabindex="-1"><span></span>向下潛入</a>
     </header>
 
 
@@ -468,6 +487,6 @@
     </footer>
 
     <script src="./vendor/leaflet/leaflet.js"></script>
-    <script src="./app.js?v=18"></script>
+    <script src="./app.js?v=19"></script>
   </body>
 </html>
