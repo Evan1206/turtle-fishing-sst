@@ -5,224 +5,336 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="海龜出現位置與漁船作業強度的歷史空間關聯互動展示。"
+      content="尋找你的海龜朋友：看看 12 隻日本蠵龜在 2015–2019 年的歷史洄游路線，以及 2017–2018 年的漁船作業分布。"
     >
-    <title>北太平洋海龜 × 漁業活動</title>
+    <title>尋找你的海龜朋友｜北太平洋蠵龜的洄游路線</title>
+    <link rel="icon" href="./turtle.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./vendor/leaflet/leaflet.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
       rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIINfQ3KJMMFQSHh6aLZ4BYpLDumgEAu5LA="
-      crossorigin=""
+      href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=2">
+    <link rel="stylesheet" href="./style.css?v=11">
   </head>
   <body>
-    <header class="site-header">
-      <div class="title-group">
-        <div class="mascot" aria-hidden="true">
-          <span class="mascot-shell">🐢</span>
-          <span class="mascot-wave">〰</span>
+  <div class="page-bubbles" aria-hidden="true">
+    <span style="--x:1.5%;--s:22px;--d:-1s;--t:18s"></span>
+    <span style="--x:3.2%;--s:12px;--d:-7s;--t:15s"></span>
+    <span style="--x:5%;--s:28px;--d:-4s;--t:22s"></span>
+    <span style="--x:8%;--s:14px;--d:-11s;--t:17s"></span>
+    <span style="--x:92%;--s:18px;--d:-3s;--t:19s"></span>
+    <span style="--x:94.5%;--s:26px;--d:-9s;--t:16s"></span>
+    <span style="--x:96.5%;--s:12px;--d:-6s;--t:21s"></span>
+    <span style="--x:98%;--s:20px;--d:-13s;--t:18s"></span>
+    <span class="page-ray page-ray-a"></span>
+    <span class="page-ray page-ray-b"></span>
+  </div>
+    <!-- 共用的插畫元件 -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="boat-shape" viewBox="0 0 80 64">
+        <path d="M40 6 v34" stroke="#7a4b2a" stroke-width="3" stroke-linecap="round"></path>
+        <path d="M42 8 L64 34 H42 Z" fill="#fff7e6" stroke="#d9b98a" stroke-width="2" stroke-linejoin="round"></path>
+        <path d="M38 12 L20 34 H38 Z" fill="#ffd6e0" stroke="#e7a7b8" stroke-width="2" stroke-linejoin="round"></path>
+        <path d="M40 6 l12 4 l-12 4 z" fill="#ff7f6e"></path>
+        <path d="M8 40 H72 L64 56 H16 Z" fill="#f2a65a" stroke="#b5651d" stroke-width="2.5" stroke-linejoin="round"></path>
+        <path d="M14 46 H66" stroke="#b5651d" stroke-width="2" stroke-linecap="round"></path>
+        <circle cx="40" cy="48" r="3" fill="#fff7e6" stroke="#b5651d" stroke-width="1.5"></circle>
+        <path d="M4 58 q6 -4 12 0 t12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9"></path>
+      </symbol>
+    </svg>
+
+    <header class="hero" id="top">
+      <div class="hero-rays" aria-hidden="true"></div>
+      <div class="bubbles" aria-hidden="true">
+        <span style="--x:6%;--s:18px;--d:0s;--t:9s"></span>
+        <span style="--x:14%;--s:10px;--d:2s;--t:7s"></span>
+        <span style="--x:24%;--s:26px;--d:4s;--t:11s"></span>
+        <span style="--x:37%;--s:12px;--d:1s;--t:8s"></span>
+        <span style="--x:52%;--s:20px;--d:3s;--t:10s"></span>
+        <span style="--x:63%;--s:9px;--d:5s;--t:7s"></span>
+        <span style="--x:74%;--s:16px;--d:1.5s;--t:9s"></span>
+        <span style="--x:86%;--s:24px;--d:3.5s;--t:12s"></span>
+        <span style="--x:94%;--s:11px;--d:0.5s;--t:8s"></span>
+      </div>
+
+      <nav class="topbar" aria-label="網站導覽">
+        <a class="brand" href="#top">
+          <span class="brand-icon" id="brand-icon" aria-hidden="true"></span>
+          <span>尋找你的海龜朋友</span>
+        </a>
+        <span class="topbar-note">2015–2019 歷史追蹤紀錄 · 不是即時追蹤</span>
+      </nav>
+
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="hero-kicker">北太平洋 · 12 隻蠵龜的洄游故事</p>
+          <h1>尋找你的<br><span>海龜朋友</span></h1>
+          <p class="hero-lead">
+            潛進北太平洋，跟著 12 隻蠵龜的歷史路線游一圈。
+            選一個年份，或點一隻海龜，看看牠游去了哪裡。
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#controls">開始尋找</a>
+            <a class="btn btn-ghost" href="#friends">認識 12 位朋友</a>
+          </div>
+          <ul class="hero-facts" aria-label="資料概覽">
+            <li><strong>12</strong><span>隻蠵龜</span></li>
+            <li><strong>2015–2019</strong><span>約 3 年半</span></li>
+            <li><strong>歷史快照</strong><span>不是即時追蹤</span></li>
+          </ul>
         </div>
-        <div>
-        <p class="eyebrow">2017–2018 歷史資料快照 · 北太平洋</p>
-        <h1>北太平洋海龜 × 漁業活動</h1>
-        <p class="intro">
-          逐週探索漁船作業強度與海龜出現位置的空間關係。
-          這是固定歷史快照，不是即時追蹤系統。
-        </p>
+
+        <div class="hero-scene" aria-hidden="true">
+          <div class="scene-turtle scene-turtle-a" id="scene-turtle-a"></div>
+          <div class="scene-turtle scene-turtle-b" id="scene-turtle-b"></div>
+          <div class="scene-turtle scene-turtle-c" id="scene-turtle-c"></div>
+          <div class="scene-boat"><svg viewBox="0 0 80 64"><use href="#boat-shape"></use></svg></div>
+          <svg class="scene-fish scene-fish-a" viewBox="0 0 60 36">
+            <path d="M6 18 L0 8 V28 Z" fill="#ffb347"></path>
+            <ellipse cx="30" cy="18" rx="24" ry="13" fill="#ffc861" stroke="#e08a1e" stroke-width="2"></ellipse>
+            <path d="M24 8 q6 -8 14 -2" fill="#ffb347"></path>
+            <circle cx="44" cy="15" r="2.4" fill="#3b2a1a"></circle>
+            <circle cx="38" cy="21" r="3" fill="#ff9f80" opacity="0.7"></circle>
+          </svg>
+          <svg class="scene-fish scene-fish-b" viewBox="0 0 60 36">
+            <path d="M54 18 L60 8 V28 Z" fill="#8fd3ff"></path>
+            <ellipse cx="30" cy="18" rx="24" ry="12" fill="#a9e0ff" stroke="#4aa3d8" stroke-width="2"></ellipse>
+            <circle cx="16" cy="15" r="2.4" fill="#1d3b52"></circle>
+            <circle cx="22" cy="21" r="3" fill="#ff9fbd" opacity="0.7"></circle>
+          </svg>
+          <svg class="scene-jelly" viewBox="0 0 60 70">
+            <path d="M6 32 a24 24 0 0 1 48 0 q-6 6 -12 0 q-6 6 -12 0 q-6 6 -12 0 q-6 6 -12 0z" fill="#ffd1ec" stroke="#e79acb" stroke-width="2"></path>
+            <circle cx="23" cy="24" r="2.2" fill="#5a2a4a"></circle>
+            <circle cx="37" cy="24" r="2.2" fill="#5a2a4a"></circle>
+            <path d="M27 29 q3 2 6 0" fill="none" stroke="#5a2a4a" stroke-width="1.5" stroke-linecap="round"></path>
+            <path d="M16 36 q-3 12 2 24 M26 37 q3 12 -1 26 M36 37 q-3 12 2 26 M45 36 q3 12 -2 22" fill="none" stroke="#f3b3dd" stroke-width="2.5" stroke-linecap="round"></path>
+          </svg>
         </div>
       </div>
-      <div class="snapshot-badge" aria-label="資料狀態">
-        <span class="status-dot" aria-hidden="true"></span>
-        已接入審查資料
+
+      <div class="seabed" aria-hidden="true">
+        <svg class="seaweed seaweed-left" viewBox="0 0 80 160">
+          <path d="M20 160 C 0 120, 40 100, 18 60 C 6 36, 30 20, 22 0" fill="none" stroke="#3fae7a" stroke-width="10" stroke-linecap="round"></path>
+          <path d="M52 160 C 70 130, 36 104, 58 70 C 70 50, 50 30, 60 12" fill="none" stroke="#5cc48f" stroke-width="8" stroke-linecap="round"></path>
+        </svg>
+        <svg class="seaweed seaweed-right" viewBox="0 0 80 160">
+          <path d="M40 160 C 20 120, 60 100, 38 60 C 26 36, 50 20, 42 0" fill="none" stroke="#2f9d6c" stroke-width="10" stroke-linecap="round"></path>
+        </svg>
+        <svg class="coral coral-left" viewBox="0 0 90 80">
+          <path d="M45 80 V40 M45 56 L28 40 V22 M45 50 L62 34 V14 M28 40 L18 32 M62 34 L74 26" fill="none" stroke="#ff8f9c" stroke-width="9" stroke-linecap="round"></path>
+        </svg>
+        <div class="sand-floor"></div>
+      </div>
+
+      <div class="hero-waves" aria-hidden="true">
+        <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+          <path class="wave wave-back" d="M0 40 C 180 80 360 0 540 36 C 720 72 900 8 1080 40 C 1260 72 1380 30 1440 44 L1440 90 L0 90 Z"></path>
+          <path class="wave wave-front" d="M0 56 C 160 20 320 84 520 52 C 700 24 880 80 1060 50 C 1240 22 1360 64 1440 50 L1440 90 L0 90 Z"></path>
+        </svg>
       </div>
     </header>
 
     <main class="page-shell">
-      <section class="map-card" aria-labelledby="map-title">
-        <div class="map-toolbar">
-          <div>
-            <p class="section-kicker">每週空間分布</p>
-            <h2 id="map-title">漁船作業熱區與海龜定位</h2>
-          </div>
-          <div class="layer-controls" aria-label="圖層顯示控制">
-            <label>
-              <input id="toggle-fishing" type="checkbox" checked>
-              <span class="swatch swatch-fishing" aria-hidden="true"></span>
-              漁船作業
-            </label>
-            <label>
-              <input id="toggle-turtles" type="checkbox" checked>
-              <span class="swatch swatch-turtle" aria-hidden="true"></span>
-              海龜定位
-            </label>
-          </div>
+      <section class="control-card" id="controls" aria-labelledby="control-title">
+        <div class="control-head">
+          <h2 id="control-title">想找哪一年的海龜朋友？</h2>
+          <p>點一下年份就換畫面，不用拖曳。</p>
         </div>
 
-        <div class="timeline">
-          <div class="timeline-copy">
-            <label for="week-slider">觀察週次</label>
-            <output id="week-label" for="week-slider">—</output>
-          </div>
-          <input id="week-slider" type="range" min="0" max="0" step="1" value="0">
-          <div class="timeline-ends" aria-hidden="true">
-            <span id="week-start">—</span>
-            <span id="week-end">—</span>
-          </div>
+        <div class="year-buttons" id="year-buttons" role="group" aria-label="選擇年份">
+          <button type="button" class="year-btn" data-year="all" aria-pressed="true">全部</button>
+          <button type="button" class="year-btn" data-year="2015" aria-pressed="false">2015</button>
+          <button type="button" class="year-btn" data-year="2016" aria-pressed="false">2016</button>
+          <button type="button" class="year-btn" data-year="2017" aria-pressed="false">2017</button>
+          <button type="button" class="year-btn" data-year="2018" aria-pressed="false">2018</button>
+          <button type="button" class="year-btn" data-year="2019" aria-pressed="false">2019</button>
         </div>
 
-        <div class="map-wrap">
-          <div
-            id="map"
-            role="application"
-            aria-label="北太平洋漁船作業強度與海龜定位互動地圖"
-          ></div>
-          <details class="legend" aria-label="漁船作業強度圖例">
-            <summary class="legend-toggle">
-              <span><span aria-hidden="true">⛵</span> 圖例</span>
-              <span class="legend-toggle-icon" aria-hidden="true"></span>
-            </summary>
-            <div class="legend-content">
-              <div class="legend-heading">
-                <strong><span aria-hidden="true">⛵</span> 漁船作業</strong>
-                <span>小時／格／週 · 對數色階</span>
-              </div>
-              <div class="legend-ramp" aria-hidden="true"></div>
-              <div class="legend-scale">
-                <span>低<br><b id="legend-min">0</b></span>
-                <span>高<br><b id="legend-max">0</b></span>
-              </div>
-              <div class="legend-turtle">
-                <span class="turtle-dot" aria-hidden="true">🐢</span>
-                海龜定位資料（大小＝點數）
-              </div>
-            </div>
-          </details>
-          <div id="loading-state" class="loading-state" role="status">
-            <div class="loading-boat" aria-hidden="true">⛵</div>
-            <strong>小船正在載入歷史資料…</strong>
-            <span>請稍候，正在整理每週網格。</span>
-          </div>
+        <div class="month-row">
+          <span class="month-label" id="month-label">月份</span>
+          <div class="month-buttons" id="month-buttons" role="group" aria-labelledby="month-label"></div>
+        </div>
+
+        <div class="turtle-row">
+          <span class="month-label" id="turtle-label">海龜朋友</span>
+          <div class="turtle-buttons" id="turtle-buttons" role="group" aria-labelledby="turtle-label"></div>
         </div>
       </section>
 
-      <aside class="results-card" aria-labelledby="results-title">
-        <p class="section-kicker">空間關聯摘要</p>
-        <h2 id="results-title">Spearman 檢定</h2>
-
-        <div class="metric">
-          <span>相關係數 ρ</span>
-          <strong id="correlation">—</strong>
-        </div>
-        <div class="metric-grid">
+      <section class="map-card" aria-labelledby="map-title">
+        <div class="map-toolbar">
           <div>
-            <span>p 值</span>
-            <strong id="p-value">—</strong>
+            <p class="section-kicker" id="view-kicker">全部年份 · 2015–2019</p>
+            <h2 id="map-title">海龜朋友的路線地圖</h2>
           </div>
-          <div>
-            <span>格週樣本</span>
-            <strong id="n-cells">—</strong>
-          </div>
-          <div>
-            <span>追蹤個體</span>
-            <strong id="n-individuals">—</strong>
+          <div class="layer-controls" aria-label="圖層顯示控制">
+            <label class="chip-toggle">
+              <input id="toggle-routes" type="checkbox" checked>
+              <span class="swatch swatch-route" aria-hidden="true"></span>
+              海龜路線
+            </label>
+            <label class="chip-toggle">
+              <input id="toggle-fishing" type="checkbox" checked>
+              <svg class="chip-boat" aria-hidden="true"><use href="#boat-shape"></use></svg>
+              漁船作業
+            </label>
+            <button type="button" class="chip-toggle replay-btn" id="replay-btn">
+              <span aria-hidden="true">▶</span> 重播路線動畫
+            </button>
           </div>
         </div>
 
-        <div class="conclusion">
-          <span>分析結論</span>
-          <p id="conclusion-text">—</p>
-          <p id="effect-note" class="effect-note">—</p>
+        <p class="view-status" id="view-status" role="status">正在準備海龜朋友…</p>
+        <p class="fishing-note" id="fishing-note" hidden></p>
+
+        <div class="map-stage">
+          <div class="map-wrap">
+            <div
+              id="map"
+              role="application"
+              aria-label="北太平洋海龜洄游路線與漁船作業分布地圖"
+            ></div>
+
+            <div class="legend" aria-label="圖例">
+              <div class="legend-block" id="legend-fishing">
+                <strong class="legend-title"><svg class="legend-boat" aria-hidden="true"><use href="#boat-shape"></use></svg>漁船作業</strong>
+                <span id="legend-fishing-unit">期間累計小時／格</span>
+                <div class="legend-ramp" aria-hidden="true"></div>
+                <div class="legend-scale">
+                  <span>少</span>
+                  <span>多（<b id="legend-max">0</b> 小時）</span>
+                </div>
+                <span class="legend-fine">顏色＝累計作業小時，不是船的數量</span>
+              </div>
+              <div class="legend-block legend-route">
+                <span class="legend-turtle" id="legend-turtle" aria-hidden="true"></span>
+                <span>彩色線＝每隻海龜的路線<br>點海龜圖示可看牠的資料<span class="legend-offset" id="legend-offset" hidden><br>圖示重疊時會稍微移開，虛線連回真正的最後位置</span></span>
+              </div>
+            </div>
+
+            <div id="loading-state" class="loading-state" role="status">
+              <span class="loading-turtle" id="loading-turtle" aria-hidden="true"></span>
+              <strong>海龜朋友正在游過來…</strong>
+              <span>請稍候，正在整理路線資料。</span>
+            </div>
+          </div>
+
+          <aside class="info-card" id="info-card" aria-live="polite" aria-labelledby="info-name" hidden>
+            <button type="button" class="info-close" id="info-close" aria-label="關閉資料卡，回到全部海龜">×</button>
+            <div class="info-hero">
+              <span class="info-avatar" id="info-avatar" aria-hidden="true"></span>
+              <div>
+                <p class="info-kicker">你找到的海龜朋友</p>
+                <h3 id="info-name">—</h3>
+                <p class="info-id" id="info-id"></p>
+              </div>
+            </div>
+            <dl class="info-list">
+              <div><dt>築巢地</dt><dd id="info-area">—</dd></div>
+              <div><dt>追蹤開始</dt><dd id="info-start">—</dd></div>
+              <div><dt>追蹤結束</dt><dd id="info-end">—</dd></div>
+              <div><dt>有定位的天數</dt><dd id="info-days">—</dd></div>
+              <div><dt>衛星定位筆數</dt><dd id="info-points">—</dd></div>
+              <div><dt>估算路程</dt><dd id="info-distance">—</dd></div>
+            </dl>
+            <p class="info-period" id="info-period"></p>
+            <p class="info-fine">
+              築巢地依研究論文（Okuyama 等，2022）對應海龜編號的前綴：Oki 是沖永良部島，Ich 是一宮。
+              估算路程是把逐日位置依序連起來的距離，只是估計值。
+            </p>
+            <button type="button" class="btn btn-primary info-all" id="info-all">看全部海龜朋友</button>
+          </aside>
         </div>
+      </section>
 
-        <div class="caveat">
-          <h3><span aria-hidden="true">🐢</span> 小龜提醒你</h3>
-          <p>
-            <strong>相關不等於因果。</strong>
-            空間重疊或迴避只能描述關聯，不能證明漁船活動造成海龜位置改變。
-          </p>
-          <p>
-            正式分析樣本來自個位數隻追蹤個體，結果不宜直接推論至整個海龜族群。
-          </p>
+      <section class="friend-card" id="friends" aria-labelledby="friend-title">
+        <div class="section-head">
+          <h2 id="friend-title">12 位海龜朋友</h2>
+          <p>點一隻海龜，就會打開牠的資料卡，地圖也只留下牠的路線。日期是衛星標籤有紀錄的期間。</p>
         </div>
-      </aside>
-    </main>
+        <div class="friend-grid" id="friend-grid"></div>
+      </section>
 
-    <section class="reading-guide" aria-labelledby="reading-guide-title">
-      <details>
-        <summary>
-          <span class="guide-mascot" aria-hidden="true">🐢</span>
-          <span>
-            <small>第一次看這張地圖？</small>
-            <strong id="reading-guide-title">如何判讀</strong>
-          </span>
-          <span class="guide-action" aria-hidden="true">展開說明</span>
-        </summary>
-
-        <div class="guide-content">
-          <p class="guide-intro">
-            小龜帶你用四個重點讀懂畫面。這裡解釋的是資料怎麼編碼，
-            與右側的因果免責提醒是兩個不同區塊。
+      <section class="story-grid">
+        <article class="story-card" aria-labelledby="finding-title">
+          <p class="section-kicker">原本的研究發現（2017–2018，8 隻）</p>
+          <h2 id="finding-title">海龜和漁船，有沒有出現在同一片海？</h2>
+          <p class="finding-plain">
+            在 2017–2018 年的分析裡，漁船作業比較多的格子，海龜定位點並沒有比較多；
+            兩者的空間關聯很弱，而且方向是輕微的負相關。
           </p>
+          <details class="stats-details">
+            <summary>看統計數字</summary>
+            <dl class="stats-list">
+              <div><dt>Spearman ρ</dt><dd id="correlation">—</dd></div>
+              <div><dt>p 值</dt><dd id="p-value">—</dd></div>
+              <div><dt>格週樣本</dt><dd id="n-cells">—</dd></div>
+              <div><dt>追蹤個體</dt><dd id="n-individuals">—</dd></div>
+            </dl>
+            <p id="conclusion-text" class="stats-conclusion">—</p>
+            <p class="stats-note">
+              ρ 的絕對值小於 0.2，代表效應量很小；統計顯著不等於關係很強。
+              這個檢定只涵蓋 2017–2018 年，沒有重新計算 2015、2016、2019 年。
+            </p>
+          </details>
+        </article>
 
+        <article class="story-card reminder-card" aria-labelledby="reminder-title">
+          <div class="reminder-head">
+            <span class="reminder-turtle" id="reminder-turtle" aria-hidden="true"></span>
+            <h2 id="reminder-title">小龜提醒你</h2>
+          </div>
+          <ul>
+            <li><strong>相關不等於因果。</strong>路線和漁船作業區重疊或錯開，只能描述關聯，不能證明漁船讓海龜改變路線。</li>
+            <li><strong>樣本只有少數個體。</strong>全部只有 12 隻蠵龜，不能代表整個海龜族群。</li>
+            <li><strong>這是歷史快照，不是即時追蹤。</strong>這些標籤在 2015–2018 年間都已停止傳送。</li>
+            <li><strong>漁船資料只有 2017–2018 年。</strong>2015、2016、2019 年只有海龜路線，沒有漁船作業資料。橘色格子是累計作業小時，不是船的數量。</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="guide-card" aria-labelledby="guide-title">
+        <details>
+          <summary>
+            <span class="guide-turtle" id="guide-turtle" aria-hidden="true"></span>
+            <span>
+              <small>第一次來找海龜朋友？</small>
+              <strong id="guide-title">怎麼看這張地圖</strong>
+            </span>
+          </summary>
           <div class="guide-grid">
             <article>
-              <span class="guide-icon guide-grid-icon" aria-hidden="true">▦</span>
-              <div>
-                <h3>一格代表 0.25° × 1 週</h3>
-                <p>
-                  藍色深淺代表<strong>那一格、那一週</strong>的漁船作業小時。
-                  它不是船隻數量，也不是整個研究期間累計的作業量。
-                </p>
-              </div>
+              <h3>年份和月份按鈕</h3>
+              <p>點年份，就只畫那一年的路線；再點月份，可以看得更細。選「全部」會看到 2015–2019 年的完整路線。</p>
             </article>
-
             <article>
-              <span class="guide-icon guide-turtle-icon" aria-hidden="true">🐢</span>
-              <div>
-                <h3>海龜大小代表定位次數</h3>
-                <p>
-                  圖示愈大，表示同一格同一週收到的 GPS／Argos
-                  <strong>定位點愈多</strong>；不是海龜數量，也不是體型或年齡。
-                </p>
-              </div>
+              <h3>點一隻海龜</h3>
+              <p>點地圖上的海龜圖示、海龜名字按鈕或朋友卡片，會打開資料卡，寫著名字、築巢地、追蹤期間、有定位的天數和估算路程。</p>
             </article>
-
             <article>
-              <span class="guide-icon guide-rho-icon" aria-hidden="true">ρ</span>
-              <div>
-                <h3>ρ 是排序相關，不是百分比</h3>
-                <p>
-                  正負號表示關聯方向，絕對值表示關聯強弱。ρ 接近 0
-                  代表關聯很弱，即使統計上顯著；它不是「重疊了多少 %」。
-                </p>
-              </div>
+              <h3>橘色區塊是漁船作業</h3>
+              <p>每一格是 0.25° × 0.25°。顏色愈深，代表這段期間累計的漁船作業小時愈多。旁邊的小船只是裝飾，不代表船的數量。</p>
             </article>
-
             <article>
-              <span class="guide-icon guide-time-icon" aria-hidden="true">◷</span>
-              <div>
-                <h3>滑桿是在切換每週快照</h3>
-                <p>
-                  每個位置都是一個獨立計算的<strong>歷史靜態週次</strong>。
-                  滑桿不會自動前進，也不是動畫播放。
-                </p>
-              </div>
+              <h3>資料涵蓋範圍</h3>
+              <p>海龜路線：2015-07-26 至 2019-01-09，共 12 隻。漁船作業：只有 2017–2018 年。這不是 10 年的資料。</p>
             </article>
           </div>
-        </div>
-      </details>
-    </section>
+        </details>
+      </section>
+    </main>
 
     <footer>
-      <p>資料來源：Movebank、Global Fishing Watch。固定歷史快照，非即時定位。</p>
+      <span class="footer-turtle" id="footer-turtle" aria-hidden="true"></span>
+      <p>
+        尋找你的海龜朋友 · 資料來源：Movebank「Post-nesting migrations of loggerhead sea turtles nesting in Japan」（CC0）、Global Fishing Watch。
+        固定歷史快照，非即時定位。
+      </p>
     </footer>
 
-    <script
-      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      crossorigin=""
-    ></script>
-    <script src="./app.js?v=2"></script>
+    <script src="./vendor/leaflet/leaflet.js"></script>
+    <script src="./app.js?v=11"></script>
   </body>
 </html>
