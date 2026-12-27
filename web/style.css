@@ -2509,3 +2509,203 @@ body.is-single-turtle .mask-rim {
   .map-stage > .info-card .info-period { margin-bottom: 6px; padding: 6px 10px; }
   .map-stage > .info-card .info-fine { margin-bottom: 8px; }
 }
+
+/* ---------- 高漁船密度暴露視覺與指標（2026 敘事改版） ---------- */
+.swatch-exposure {
+  background: linear-gradient(90deg, #d93829 0%, #e54834 55%, #e07a18 100%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 55%);
+}
+
+.legend-exposure {
+  border-top: 1px dashed rgb(213 238 246 / 38%);
+  padding-top: 6px;
+  gap: 3px;
+}
+.legend-exp-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+.legend-line {
+  display: inline-block;
+  flex: 0 0 20px;
+  height: 0;
+}
+.legend-line-aligned {
+  border-top: 4px solid #e54834;
+  border-radius: 99px;
+}
+.legend-line-ref {
+  border-top: 3px dashed #f0942b;
+}
+
+.friend-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.friend-badge.is-high {
+  background: #ffe3de;
+  color: #a7261c;
+}
+.friend-badge.is-zero {
+  background: #e1f6f2;
+  color: #16655c;
+}
+.friend-badge.is-ref {
+  background: #fff0d6;
+  color: #965209;
+}
+
+.info-exposure {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff5f2, #fffaf4);
+  border: 1.5px solid #f6c7bc;
+}
+.info-exp-title {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #a7261c;
+}
+.info-exp-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.info-exp-list div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+.info-exp-list dt {
+  color: var(--muted);
+  font-weight: 700;
+}
+.info-exp-list dd {
+  margin: 0;
+  font-weight: 900;
+  color: #123f4a;
+  text-align: right;
+}
+.info-exp-note {
+  margin: 6px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.finding-sub {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.96rem;
+}
+.exposure-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.exposure-kpis div {
+  padding: 10px 8px;
+  border-radius: 16px;
+  background: #fff3ee;
+  border: 1px solid #f7cec3;
+  text-align: center;
+}
+.exposure-kpis dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.exposure-kpis dd {
+  margin: 2px 0 0;
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: #a7261c;
+}
+.exposure-details {
+  margin-bottom: 14px;
+}
+.exposure-details summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--deep);
+}
+.exposure-table-wrap {
+  margin: 10px 0 8px;
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+}
+.exposure-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.exposure-table th,
+.exposure-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #e6f4f2;
+  text-align: left;
+  white-space: nowrap;
+}
+.exposure-table th {
+  background: #eefaf8;
+  color: var(--deep);
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+.exposure-table th small,
+.exposure-table td small {
+  font-weight: 500;
+  color: var(--muted);
+}
+.exposure-table tr:last-child td {
+  border-bottom: 0;
+}
+.exposure-turtle-btn {
+  padding: 2px 8px;
+  border: 1.5px solid var(--sea-mid);
+  border-radius: 999px;
+  background: #f0fbfd;
+  color: var(--deep);
+  font-weight: 800;
+  cursor: pointer;
+}
+.exposure-turtle-btn:hover {
+  background: var(--coral);
+  border-color: var(--coral-deep);
+  color: #fff;
+}
+.exp-na {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+@media (max-width: 979px) {
+  .exposure-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #map > .info-card .info-exposure {
+    margin: 5px 0 0;
+    padding: 6px 8px;
+  }
+  #map > .info-card .info-exp-list div {
+    font-size: 0.74rem;
+  }
+  #map > .info-card .info-exp-note {
+    font-size: 0.7rem;
+  }
+}

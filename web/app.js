@@ -53,6 +53,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 let tracks = null;
 let fishing = null;
+let exposureModel = null;
 const lookOf = new Map();
 let animFrame = null;
 let animToken = 0;
@@ -81,13 +82,16 @@ L.tileLayer("https://tiles.arcgis.com/tiles/C8EMgrsFcRFL6LrL/arcgis/rest/service
 const fishingLayer = L.layerGroup().addTo(map);
 const boatLayer = L.layerGroup().addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
+const exposureLayer = L.layerGroup().addTo(map);
 const leaderLayer = L.layerGroup().addTo(map);
 
 const loadingState = document.querySelector("#loading-state");
 const viewStatus = document.querySelector("#view-status");
 const fishingNote = document.querySelector("#fishing-note");
 const routesToggle = document.querySelector("#toggle-routes");
+const exposureToggle = document.querySelector("#toggle-exposure");
 const fishingToggle = document.querySelector("#toggle-fishing");
+let exposureWanted = true;
 const infoCard = document.querySelector("#info-card");
 const mapStage = document.querySelector(".map-stage");
 
@@ -292,6 +296,290 @@ function renderFishing() {
   return { available: true, scope: result.scope };
 }
 
+/* ---------- 漁船高密度暴露分析（從真實資料即時計算） ---------- */
+function normLon(lon) {
+  let x = lon;
+  while (x > 180) x -= 360;
+  while (x < -180) x += 360;
+  return x;
+}
+
+function isInFishingBbox(nlon, lat) {
+  return nlon >= 120 && nlon < 180 && lat >= 15 && lat <= 45.25;
+}
+
+function binKey(lon, lat, g) {
+  const nlon = normLon(lon);
+  const blon = Math.round(Math.floor(nlon / g) * g * 100) / 100;
+  const blat = Math.round(Math.floor(lat / g) * g * 100) / 100;
+  return `${blon},${blat}`;
+}
+
+function quantile(sorted, p) {
+  if (!sorted.length) return 0;
+  return sorted[Math.floor((sorted.length - 1) * p)];
+}
+
+function computeExposureModel() {
+  const g = fishing.grid_deg;
+  const combinedGrid = new Map();
+  ["2017", "2018"].forEach((y) => {
+    (fishing.years[y] || []).forEach(([lon, lat, h]) => {
+      if (h > 0) {
+        const k = `${lon},${lat}`;
+        combinedGrid.set(k, (combinedGrid.get(k) || 0) + h);
+      }
+    });
+  });
+  const refVals = [...combinedGrid.values()].sort((a, b) => a - b);
+  const refP75 = quantile(refVals, 0.75);
+  const refP90 = quantile(refVals, 0.90);
+
+  const monthMaps = {};
+  const monthVals = [];
+  Object.entries(fishing.months || {}).forEach(([ym, arr]) => {
+    const m = new Map();
+    arr.forEach(([lon, lat, h]) => {
+      if (h > 0) {
+        m.set(`${lon},${lat}`, h);
+        monthVals.push(h);
+      }
+    });
+    monthMaps[ym] = m;
+  });
+  monthVals.sort((a, b) => a - b);
+  const monthP75 = quantile(monthVals, 0.75);
+  const monthP90 = quantile(monthVals, 0.90);
+
+  const byId = new Map();
+  tracks.individuals.forEach((ind) => {
+    let days1718 = 0;
+    let outBboxDays = 0;
+    const aligned = { hitDays: 0, highDays: 0, sumHours: 0, maxHours: 0, uniqueCells: new Set() };
+    const ref = { hitDays: 0, highDays: 0, sumHours: 0, maxHours: 0, uniqueCells: new Set() };
+    const dayMetrics = new Map();
+
+    ind.days.forEach(([day, lat, lon]) => {
+      const nlon = normLon(lon);
+      const inBbox = isInFishingBbox(nlon, lat);
+      const ym = day.slice(0, 7);
+      const hasAlignedMonth = Boolean(monthMaps[ym]);
+      if (hasAlignedMonth) days1718 += 1;
+
+      if (!inBbox) {
+        outBboxDays += 1;
+        dayMetrics.set(day, { mode: "out_of_bbox", hours: 0, high: false, extreme: false });
+        return;
+      }
+
+      const k = binKey(lon, lat, g);
+      const refH = combinedGrid.get(k) || 0;
+      if (refH > 0) ref.hitDays += 1;
+      if (refH >= refP75) {
+        ref.highDays += 1;
+        ref.uniqueCells.add(k);
+      }
+      ref.sumHours += refH;
+      if (refH > ref.maxHours) ref.maxHours = refH;
+
+      if (hasAlignedMonth) {
+        const mh = monthMaps[ym].get(k) || 0;
+        if (mh > 0) aligned.hitDays += 1;
+        if (mh >= monthP75) {
+          aligned.highDays += 1;
+          aligned.uniqueCells.add(k);
+        }
+        aligned.sumHours += mh;
+        if (mh > aligned.maxHours) aligned.maxHours = mh;
+        dayMetrics.set(day, {
+          mode: "aligned",
+          hours: mh,
+          high: mh >= monthP75,
+          extreme: mh >= monthP90,
+          ym,
+        });
+      } else {
+        dayMetrics.set(day, {
+          mode: "ref",
+          hours: refH,
+          high: refH >= refP75,
+          extreme: refH >= refP90,
+          ym,
+        });
+      }
+    });
+
+    byId.set(ind.id, {
+      ind,
+      totalDays: ind.days.length,
+      days1718,
+      outBboxDays,
+      aligned: {
+        hitDays: aligned.hitDays,
+        highDays: aligned.highDays,
+        uniqueHighCells: aligned.uniqueCells.size,
+        sumHours: aligned.sumHours,
+        maxHours: aligned.maxHours,
+      },
+      ref: {
+        hitDays: ref.hitDays,
+        highDays: ref.highDays,
+        uniqueHighCells: ref.uniqueCells.size,
+        sumHours: ref.sumHours,
+        maxHours: ref.maxHours,
+      },
+      dayMetrics,
+    });
+  });
+
+  exposureModel = { monthP75, monthP90, refP75, refP90, byId };
+}
+
+function exposureTooltip(ind, d, m) {
+  if (!m) return `${ind.name}<br>${d[0]}`;
+  if (m.mode === "out_of_bbox") {
+    return `${ind.name} · ${d[0]}<br>位置超出漁船資料範圍（120°E–180°E）`;
+  }
+  if (m.mode === "aligned") {
+    const tag = m.extreme ? "極高密度（前 10%）" : m.high ? "高密度（前 25%）" : "低～中密度";
+    return `<strong>${ind.name}</strong> · ${d[0]}<br>同月漁船作業：${Math.round(m.hours).toLocaleString("zh-TW")} 小時／格·月<br>${tag}（${m.ym} 同月對齊）`;
+  }
+  const tag = m.extreme ? "參考極高密度（前 10%）" : m.high ? "參考高密度（前 25%）" : "參考低～中密度";
+  return `<strong>${ind.name}</strong> · ${d[0]}<br>2017–2018 兩年合計參考：${Math.round(m.hours).toLocaleString("zh-TW")} 小時／格<br>${tag}（非同期空間參考，非同時發生）`;
+}
+
+function drawExposureRuns(ind, seg) {
+  if (!exposureModel) return;
+  const exp = exposureModel.byId.get(ind.id);
+  if (!exp) return;
+  const isSingle = state.turtle !== "all";
+
+  // 將連續高密度日切分成航段（區分 aligned 同月對齊 與 ref 跨年空間參考）
+  const runs = [];
+  let cur = null;
+  seg.forEach((d) => {
+    const m = exp.dayMetrics.get(d[0]);
+    if (m && m.high) {
+      if (cur && cur.mode === m.mode) {
+        cur.items.push({ d, m });
+      } else {
+        if (cur) runs.push(cur);
+        cur = { mode: m.mode, items: [{ d, m }] };
+      }
+    } else if (cur) {
+      runs.push(cur);
+      cur = null;
+    }
+  });
+  if (cur) runs.push(cur);
+
+  runs.forEach((run) => {
+    const isAligned = run.mode === "aligned";
+    const latlngs = run.items.map((x) => [x.d[1], x.d[2]]);
+    const peak = run.items.reduce((best, x) => (x.m.hours > best.m.hours ? x : best), run.items[0]);
+
+    if (latlngs.length >= 2) {
+      const startDay = run.items[0].d[0];
+      const endDay = run.items[run.items.length - 1].d[0];
+      const sumH = run.items.reduce((s, x) => s + x.m.hours, 0);
+      const runTip = isAligned
+        ? `<strong>${ind.name} · 同月高密度暴露航段</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天）<br>累計遇船：${Math.round(sumH).toLocaleString("zh-TW")} 小時（峰值 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時／月）`
+        : `<strong>${ind.name} · 跨年空間參考航段（非同期）</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天）<br>對照 2017–2018 兩年合計熱區（峰值 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時）`;
+
+      L.polyline(latlngs, {
+        color: "#ffffff",
+        weight: isSingle ? 10 : 8,
+        opacity: 0.72,
+        interactive: false,
+        renderer: svgRenderer,
+      }).addTo(exposureLayer);
+
+      L.polyline(latlngs, {
+        color: isAligned ? "#d93829" : "#e07a18",
+        weight: isSingle ? (isAligned ? 6.5 : 5.2) : (isAligned ? 5.2 : 4.0),
+        opacity: isAligned ? 0.94 : 0.85,
+        dashArray: isAligned ? null : "6 6",
+        renderer: svgRenderer,
+      }).bindTooltip(runTip, { sticky: true, className: "turtle-tip" }).addTo(exposureLayer);
+    }
+
+    // 標記點：單隻模式畫出每一天；總覽模式畫出每段最高峰點，避免畫面過度擁擠
+    const pointsToDraw = isSingle ? run.items : [peak];
+    pointsToDraw.forEach(({ d, m }) => {
+      const radius = isAligned ? (m.extreme ? (isSingle ? 6.2 : 5.4) : (isSingle ? 4.8 : 4.2)) : (isSingle ? 4.5 : 3.8);
+      const fillColor = isAligned ? (m.extreme ? "#9e1c16" : "#e54834") : (m.extreme ? "#c4620a" : "#f0942b");
+      L.circleMarker([d[1], d[2]], {
+        radius,
+        color: "#ffffff",
+        weight: 1.5,
+        fillColor,
+        fillOpacity: 0.95,
+        renderer: svgRenderer,
+      }).bindTooltip(exposureTooltip(ind, d, m), { className: "turtle-tip" }).addTo(exposureLayer);
+    });
+  });
+}
+
+function populateExposureFindings() {
+  if (!exposureModel) return;
+  const rows = [...exposureModel.byId.values()];
+  const alignedTurtles = rows.filter((r) => r.days1718 > 0);
+  const hitTurtles = alignedTurtles.filter((r) => r.aligned.highDays > 0);
+
+  document.querySelector("#exp-kpi-aligned-n").textContent = `${alignedTurtles.length} / ${rows.length} 隻`;
+  document.querySelector("#exp-kpi-hit-n").textContent = `${hitTurtles.length} / ${alignedTurtles.length} 隻`;
+  document.querySelector("#exp-kpi-p75-month").textContent = `≥ ${exposureModel.monthP75.toFixed(1)} h`;
+  document.querySelector("#exp-kpi-p75-ref").textContent = `≥ ${exposureModel.refP75.toFixed(1)} h`;
+
+  const topAligned = [...hitTurtles].sort((a, b) => b.aligned.highDays - a.aligned.highDays);
+  const topNames = topAligned.slice(0, 4).map((r) => `${r.ind.name}（${r.aligned.highDays} 天）`).join("、");
+  const summaryEl = document.querySelector("#exposure-summary-text");
+  if (summaryEl) {
+    summaryEl.textContent = `在 2017–2018 年有同期漁船資料的 ${alignedTurtles.length} 隻海龜中，有 ${hitTurtles.length} 隻於同年同月經過高密度漁船網格（≥ ${exposureModel.monthP75.toFixed(1)} 小時／格·月），以 ${topNames} 最顯著；另 4 隻僅於 2015–2016 年追蹤，缺乏同期漁船資料。`;
+  }
+
+  const sorted = [...rows].sort((a, b) => {
+    const aHas = a.days1718 > 0 ? 1 : 0;
+    const bHas = b.days1718 > 0 ? 1 : 0;
+    if (bHas !== aHas) return bHas - aHas;
+    if (b.aligned.highDays !== a.aligned.highDays) return b.aligned.highDays - a.aligned.highDays;
+    if (b.aligned.sumHours !== a.aligned.sumHours) return b.aligned.sumHours - a.aligned.sumHours;
+    return b.ref.highDays - a.ref.highDays;
+  });
+
+  const tbody = document.querySelector("#exposure-table-body");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+  sorted.forEach((r) => {
+    const tr = document.createElement("tr");
+    const hasAligned = r.days1718 > 0;
+    const alignedDaysText = hasAligned
+      ? `<strong>${r.aligned.highDays} 天</strong><small>（${r.aligned.uniqueHighCells} 格）</small>`
+      : `<span class="exp-na">無同期資料</span>`;
+    const alignedHoursText = hasAligned
+      ? `${Math.round(r.aligned.sumHours).toLocaleString("zh-TW")} h`
+      : `<span class="exp-na">—</span>`;
+    const refDaysText = `${r.ref.highDays} 天<small>（${r.ref.uniqueHighCells} 格）</small>`;
+    const yearsSpan = `${r.ind.start.slice(0, 4)}–${r.ind.end.slice(0, 4)}`;
+
+    tr.innerHTML = `
+      <td><button type="button" class="exposure-turtle-btn" data-turtle="${r.ind.id}">${r.ind.name}</button></td>
+      <td>${yearsSpan}</td>
+      <td>${alignedDaysText}</td>
+      <td>${alignedHoursText}</td>
+      <td>${refDaysText}</td>`;
+    tr.querySelector("button").addEventListener("click", () => selectTurtle(r.ind.id, { scroll: true }));
+    tbody.appendChild(tr);
+  });
+}
+
+function applyExposureLayer() {
+  if (exposureWanted) exposureLayer.addTo(map);
+  else exposureLayer.remove();
+  const legExp = document.querySelector("#legend-exposure");
+  if (legExp) legExp.hidden = !exposureWanted;
+}
+
 /* ---------- 海龜路線 ---------- */
 function markerSize() {
   const mobile = window.innerWidth < 700;
@@ -322,6 +610,7 @@ function turtleMarker(ind, latlng, { selected = false } = {}) {
 
 function renderRoutes() {
   routeLayer.clearLayers();
+  exposureLayer.clearLayers();
   leaderLayer.clearLayers();
   turtleMarkers.length = 0;
   const bounds = [];
@@ -345,12 +634,15 @@ function renderRoutes() {
         if (!longest || seg.length > longest.seg.length) longest = { seg, line, latlngs };
       }
       if (state.turtle !== "all" || latlngs.length < 2) {
+        const exp = exposureModel ? exposureModel.byId.get(ind.id) : null;
         seg.forEach((d) => {
+          const m = exp ? exp.dayMetrics.get(d[0]) : null;
           L.circleMarker([d[1], d[2]], {
             radius: 3.2, color: "#fff", weight: 1, fillColor: look.shellDark, fillOpacity: 1, renderer: svgRenderer,
-          }).bindTooltip(`${ind.name}<br>${d[0]}`, { className: "turtle-tip" }).addTo(routeLayer);
+          }).bindTooltip(exposureTooltip(ind, d, m), { className: "turtle-tip" }).addTo(routeLayer);
         });
       }
+      drawExposureRuns(ind, seg);
       last = seg[seg.length - 1];
     });
     if (longest) animations.push({ ind, ...longest });
@@ -917,6 +1209,29 @@ function updateInfoCard(shownIds) {
   document.querySelector("#info-days").textContent = `${ind.days.length.toLocaleString("zh-TW")} 天`;
   document.querySelector("#info-points").textContent = `${ind.n_points.toLocaleString("zh-TW")} 筆`;
   document.querySelector("#info-distance").textContent = `約 ${Math.round(estimatedDistanceKm(ind)).toLocaleString("zh-TW")} 公里`;
+  if (exposureModel) {
+    const exp = exposureModel.byId.get(ind.id);
+    if (exp) {
+      const hasAligned = exp.days1718 > 0;
+      document.querySelector("#info-exp-aligned-days").textContent = hasAligned
+        ? `${exp.aligned.highDays} 天（${exp.aligned.uniqueHighCells} 格）`
+        : "無同期漁船資料";
+      document.querySelector("#info-exp-aligned-hours").textContent = hasAligned
+        ? `${Math.round(exp.aligned.sumHours).toLocaleString("zh-TW")} 小時`
+        : "—";
+      document.querySelector("#info-exp-ref-days").textContent = `${exp.ref.highDays} 天（${exp.ref.uniqueHighCells} 格）`;
+      const notes = [];
+      if (hasAligned) {
+        notes.push(`2017–2018 同月對齊共 ${exp.days1718} 天，高密度門檻 ≥ ${exposureModel.monthP75.toFixed(1)} 小時／格·月（P75）。`);
+      } else {
+        notes.push(`此個體僅於 ${ind.start.slice(0, 4)}–${ind.end.slice(0, 4)} 追蹤，無同期漁船資料；跨年參考以 2017–2018 合計 P75（≥ ${exposureModel.refP75.toFixed(1)} 小時）計算，非同時發生。`);
+      }
+      if (exp.outBboxDays > 0) {
+        notes.push(`另有 ${exp.outBboxDays} 天游出 180°E 漁船資料範圍外。`);
+      }
+      document.querySelector("#info-exp-note").textContent = notes.join(" ");
+    }
+  }
   const period = document.querySelector("#info-period");
   const inView = shownIds.has(ind.id);
   period.textContent = inView
@@ -987,11 +1302,23 @@ function buildFriendCards() {
     b.className = "friend";
     b.dataset.turtle = ind.id;
     b.setAttribute("aria-pressed", "false");
+    const exp = exposureModel ? exposureModel.byId.get(ind.id) : null;
+    let badgeHtml = "";
+    if (exp) {
+      if (exp.days1718 > 0 && exp.aligned.highDays > 0) {
+        badgeHtml = `<span class="friend-badge is-high">同月高密度 ${exp.aligned.highDays} 天 · ${Math.round(exp.aligned.sumHours).toLocaleString("zh-TW")}h</span>`;
+      } else if (exp.days1718 > 0) {
+        badgeHtml = `<span class="friend-badge is-zero">17–18 同月高密度 0 天</span>`;
+      } else {
+        badgeHtml = `<span class="friend-badge is-ref">無同期資料 · 參考 ${exp.ref.highDays} 天</span>`;
+      }
+    }
     b.innerHTML = `
       <span class="friend-avatar" style="background:${look.bubble}">${turtleArt(look)}</span>
       <span>
         <span class="friend-name">${ind.name}</span>
         <span class="friend-meta">${ind.release_area}<br><span class="friend-dates"><span>${ind.start}</span><span>至 ${ind.end}</span></span></span>
+        ${badgeHtml}
       </span>`;
     b.addEventListener("click", () => selectTurtle(ind.id, { scroll: true }));
     grid.appendChild(b);
@@ -1058,6 +1385,8 @@ async function loadData() {
     if (summaryRes.ok) populateSummary(await summaryRes.json());
 
     tracks.individuals.forEach((ind, i) => lookOf.set(ind.id, LOOKS[i % LOOKS.length]));
+    computeExposureModel();
+    populateExposureFindings();
     placeArt("#brand-icon", 0);
     placeArt("#scene-turtle-a", 5);
     placeArt("#scene-turtle-b", 1);
@@ -1074,6 +1403,7 @@ async function loadData() {
     buildTurtleButtons();
     buildFriendCards();
     render({ animate: true });
+    applyExposureLayer();
     loadingState.classList.add("is-hidden");
     requestAnimationFrame(() => map.invalidateSize({ animate: false }));
     document.body.dataset.ready = "true";
@@ -1161,6 +1491,13 @@ routesToggle.addEventListener("change", () => {
     leaderLayer.remove();
   }
 });
+
+if (exposureToggle) {
+  exposureToggle.addEventListener("change", () => {
+    exposureWanted = exposureToggle.checked;
+    applyExposureLayer();
+  });
+}
 
 fishingToggle.addEventListener("change", () => {
   if (fishingToggle.disabled) return;
