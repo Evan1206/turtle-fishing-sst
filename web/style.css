@@ -2510,6 +2510,1845 @@ body.is-single-turtle .mask-rim {
   .map-stage > .info-card .info-fine { margin-bottom: 8px; }
 }
 
+/* ==========================================================================
+   2026 參考改版：精簡控制列、功能說明、深海玻璃質感
+   ========================================================================== */
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+/* ---- 功能說明帶：夾在岸上開場與下水地圖之間 ---- */
+.how-band {
+  position: relative;
+  background:
+    radial-gradient(ellipse 60% 120% at 80% 0%, rgb(40 170 210 / 28%), transparent 60%),
+    linear-gradient(180deg, #063a55 0%, #03263c 100%);
+  color: #eafaff;
+  padding: 30px 0 34px;
+  overflow: hidden;
+}
+.how-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 20%, rgb(190 240 255 / 8%) 24%, transparent 30%),
+    linear-gradient(100deg, transparent 60%, rgb(190 240 255 / 7%) 64%, transparent 70%);
+  pointer-events: none;
+}
+.how-inner {
+  position: relative;
+  width: min(1240px, calc(100% - 48px));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(240px, 0.8fr) minmax(0, 2.2fr);
+  gap: 22px 32px;
+  align-items: center;
+}
+.how-kicker {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #7fe3f5;
+}
+.how-head h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 1.9vw, 1.7rem);
+  line-height: 1.35;
+  color: #fff;
+}
+.how-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.how-steps li {
+  position: relative;
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  border: 1px solid rgb(170 230 255 / 20%);
+  background: linear-gradient(160deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 3%));
+  backdrop-filter: blur(10px);
+}
+.how-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 8px;
+  border-radius: 50%;
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #03263c;
+  background: linear-gradient(180deg, #9ff0ff, #4fc3e0);
+  vertical-align: middle;
+}
+.how-steps b { font-size: 1.02rem; color: #fff; vertical-align: middle; }
+.how-steps p { margin: 8px 0 0; font-size: 0.86rem; line-height: 1.5; color: #c9ecf6; }
+
+/* ---- 精簡控制列 ---- */
+.control-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  left: 12px;
+  right: auto;
+  width: auto;
+  max-width: calc(100% - 84px);
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(170 230 255 / 26%);
+  background: linear-gradient(180deg, rgb(6 36 56 / 78%), rgb(2 20 36 / 74%));
+  box-shadow: 0 12px 36px rgb(0 8 18 / 38%), inset 0 1px 0 rgb(255 255 255 / 10%);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+.dock-group { position: relative; display: flex; align-items: center; gap: 8px; }
+.dock-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #8fdcf0;
+  white-space: nowrap;
+}
+.control-card .year-buttons {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+  overflow: visible;
+}
+.control-card .year-btn {
+  min-height: 32px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #e6f8fd;
+  font-weight: 800;
+  box-shadow: none;
+}
+.control-card .year-btn:hover { background: rgb(255 255 255 / 14%); transform: none; }
+.control-card .year-btn[aria-pressed="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, #ff9a7d, #ff6f52);
+  box-shadow: 0 4px 14px rgb(255 111 82 / 40%);
+}
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(170 230 255 / 28%);
+  background: rgb(255 255 255 / 8%);
+  color: #f2fcff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dock-btn:hover { background: rgb(255 255 255 / 16%); }
+.dock-btn[aria-expanded="true"], .dock-btn.is-active {
+  border-color: #7fe0ef;
+  background: rgb(14 124 150 / 55%);
+}
+.dock-btn b { font-weight: 900; }
+.dock-caret {
+  width: 7px; height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  opacity: 0.8;
+}
+.dock-help-btn span {
+  display: inline-grid;
+  place-items: center;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #9ff0ff, #4fc3e0);
+  color: #03263c;
+  font-weight: 900;
+}
+.dock-pop {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 1300;
+  min-width: 300px;
+  padding: 12px 14px 14px;
+  border-radius: 20px;
+  border: 1px solid rgb(170 230 255 / 28%);
+  background: linear-gradient(180deg, rgb(5 32 50 / 94%), rgb(2 18 32 / 94%));
+  box-shadow: 0 18px 44px rgb(0 6 14 / 50%);
+  backdrop-filter: blur(18px);
+  color: #eafaff;
+}
+.dock-pop[hidden] { display: none; }
+.dock-pop-help {
+  position: absolute;
+  left: auto;
+  right: 0;
+  width: min(380px, calc(100vw - 32px));
+}
+.control-card .dock-pop-help { left: auto; }
+.dock-pop-title {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #9fe6f5;
+}
+.control-card .month-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  overflow: visible;
+}
+.control-card .turtle-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  overflow: visible;
+}
+.dock-pop-turtles { min-width: 340px; }
+.control-card .pill {
+  justify-content: center;
+  min-height: 34px;
+  padding: 3px 8px;
+  font-size: 0.84rem;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 90%);
+  color: #12384a;
+}
+.control-card .turtle-buttons .pill { justify-content: flex-start; }
+.control-card .pill[aria-pressed="true"] { color: #fff; background: #0e7c96; }
+.control-card .pill-avatar { width: 26px; height: 26px; }
+.control-card .pill-avatar svg { width: 24px; height: 24px; }
+.help-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #d8f2f9;
+}
+.help-list b { color: #fff; }
+.control-card .layer-controls {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding-left: 8px;
+  border-left: 1px solid rgb(170 230 255 / 22%);
+}
+.control-card .layer-controls .chip-toggle {
+  min-height: 36px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+@media (max-width: 979px) {
+  .how-inner { grid-template-columns: 1fr; width: calc(100% - 28px); }
+  .how-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .how-band { padding: 22px 0 24px; }
+  .control-card {
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    border-radius: 22px;
+    gap: 6px;
+    padding: 7px 8px;
+  }
+  .dock-years { width: 100%; }
+  .dock-years .dock-label { display: none; }
+  .control-card .year-buttons {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+  }
+  .control-card .year-btn { padding: 3px 2px; font-size: 0.8rem; }
+  .dock-btn { min-height: 34px; padding: 3px 10px; font-size: 0.82rem; }
+  .control-card .layer-controls {
+    padding-left: 0;
+    border-left: 0;
+    flex-wrap: wrap;
+  }
+  .dock-pop { min-width: 0; width: calc(100vw - 32px); max-width: 360px; }
+  .dock-turtle .dock-pop { left: auto; right: 0; }
+  .control-card .turtle-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dock-pop-help { right: 0; }
+}
+
+/* ---- 2026 視覺：電影感的天空與海、玻璃導覽、發光標題 ---- */
+.shore-sky {
+  background:
+    radial-gradient(ellipse 50% 60% at 84% 10%, rgb(255 214 150 / 55%), transparent 70%),
+    linear-gradient(180deg, #2f7fc4 0%, #6fb6e6 38%, #b9e4f8 72%, #f3dcc0 100%);
+}
+.shore-hero {
+  background: linear-gradient(180deg, #2f7fc4 0%, #b9e4f8 36%, #2a8fb4 52%, #0f5f86 70%, #063d5c 100%);
+}
+.shore-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(118deg, transparent 62%, rgb(255 244 214 / 16%) 66%, transparent 71%),
+    linear-gradient(112deg, transparent 72%, rgb(255 244 214 / 12%) 76%, transparent 81%);
+  mix-blend-mode: screen;
+}
+.shore-sea {
+  background:
+    radial-gradient(ellipse 70% 40% at 80% 0%, rgb(255 226 170 / 30%), transparent 70%),
+    linear-gradient(180deg, #3aa3c6 0%, #1d7ea3 30%, #0f5f86 62%, #084462 100%);
+}
+.shore-sun {
+  background: radial-gradient(circle at 40% 38%, #fffdf2, #ffe6a3 58%, #ffc766 100%);
+  box-shadow: 0 0 0 18px rgb(255 236 170 / 22%), 0 0 120px 30px rgb(255 214 130 / 45%);
+}
+.shore-hero .topbar {
+  padding: 8px 10px 8px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 28%);
+  border: 1px solid rgb(255 255 255 / 45%);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 8px 30px rgb(6 50 80 / 12%);
+}
+.shore-hero h1 {
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 55%), 0 18px 40px rgb(6 50 80 / 18%);
+}
+.shore-hero h1 span {
+  background: linear-gradient(180deg, #ff9a6a 0%, #f0643c 60%, #d9482a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 0 rgb(255 255 255 / 45%));
+}
+.shore-hero .hero-kicker {
+  letter-spacing: 0.14em;
+  backdrop-filter: blur(8px);
+}
+.shore-hero .btn-primary {
+  box-shadow: 0 10px 30px rgb(240 100 60 / 40%), inset 0 1px 0 rgb(255 255 255 / 45%);
+}
+.shore-hero .btn-ghost {
+  backdrop-filter: blur(10px);
+  background: rgb(255 255 255 / 55%);
+}
+
+/* ---- 控制列排成一列 ---- */
+@media (min-width: 980px) {
+  .control-card {
+    flex-wrap: nowrap;
+    width: max-content;
+    max-width: calc(100% - 84px);
+  }
+  body:has(.info-card:not([hidden])) .control-card {
+    width: max-content;
+    max-width: calc(100% - 380px);
+  }
+  .control-card .year-btn { padding: 3px 10px; }
+}
+.control-card .month-buttons .pill { white-space: nowrap; padding: 3px 6px; }
+.dock-pop { min-width: 320px; }
+
+@media (max-width: 979px) {
+  .control-card {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+  }
+  .dock-years { grid-column: 1 / -1; }
+  .dock-month { grid-column: 1; }
+  .dock-turtle { grid-column: 2; }
+  .control-card .layer-controls {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .control-card .layer-controls .chip-toggle {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 3px 6px;
+    font-size: 0.76rem;
+    min-height: 32px;
+  }
+  .dock-help-btn { grid-column: 3; justify-self: end; }
+  .dock-pop-help { top: calc(100% + 8px); }
+  .dock-pop { width: min(340px, calc(100vw - 32px)); }
+}
+
+/* ---- 修正：桌機控制列排成一列、手機不裁切 ---- */
+.control-card .year-btn { min-width: 0; }
+.control-card .layer-controls { flex-wrap: nowrap; flex-shrink: 0; }
+.control-card .dock-group, .control-card .dock-help-btn { flex-shrink: 0; }
+@media (max-width: 979px) {
+  .control-card .layer-controls .chip-toggle { min-width: 0; flex: 1 1 0; }
+  .control-card .layer-controls .chip-toggle:last-child { flex: 1.25 1 0; }
+  .dock-month .dock-pop, .dock-turtle .dock-pop {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+  }
+}
+@media (max-width: 979px) {
+  .dock-month, .dock-turtle { grid-row: 2; }
+  .dock-help-btn { grid-row: 2; grid-column: 3; align-self: center; }
+  .control-card .layer-controls { grid-row: 3; }
+}
+/* 手機開場：窄螢幕把粉紅海龜放在右側船下方的海裡，不重疊、不壓到資料卡 */
+@media (max-width: 520px) {
+  .shore-hero .scene-turtle-c {
+    left: auto;
+    right: 4%;
+    top: 58px;
+    width: 40px;
+    height: 40px;
+  }
+}
+/* 中等寬度：粉紅海龜放在大綠海龜與水母之間 */
+@media (min-width: 521px) and (max-width: 860px) {
+  .shore-hero .scene-turtle-c {
+    left: calc(30% + 108px);
+    right: auto;
+    top: 46px;
+    width: 42px;
+    height: 42px;
+  }
+}
+/* ==========================================================================
+   2026 開場改版：暮色深海的岸邊。參考 OceanX 2025 的深色電影感與巨型標題、
+   Olympic 船隊追蹤的深色地圖與發光軌跡、Global Fishing Watch 的資料層次。
+   ========================================================================== */
+.shore-hero {
+  min-height: max(720px, 100svh);
+  color: #eaf8ff;
+  background: #020b16;
+  isolation: isolate;
+}
+.shore-sky {
+  inset: 0 0 60% 0;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, rgb(255 255 255 / 80%), transparent 60%),
+    radial-gradient(1.2px 1.2px at 22% 9%, rgb(255 255 255 / 60%), transparent 60%),
+    radial-gradient(1.4px 1.4px at 34% 24%, rgb(255 255 255 / 55%), transparent 60%),
+    radial-gradient(1.6px 1.6px at 47% 12%, rgb(255 255 255 / 70%), transparent 60%),
+    radial-gradient(1.2px 1.2px at 58% 28%, rgb(255 255 255 / 50%), transparent 60%),
+    radial-gradient(1.5px 1.5px at 66% 7%, rgb(255 255 255 / 65%), transparent 60%),
+    radial-gradient(1.2px 1.2px at 91% 30%, rgb(255 255 255 / 50%), transparent 60%),
+    radial-gradient(1.4px 1.4px at 8% 32%, rgb(255 255 255 / 45%), transparent 60%),
+    radial-gradient(ellipse 46% 70% at 86% 100%, rgb(255 168 110 / 42%), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 20% 110%, rgb(40 150 200 / 30%), transparent 70%),
+    linear-gradient(180deg, #01060e 0%, #041428 45%, #0a2c4a 82%, #164a6a 100%);
+}
+.shore-sun {
+  top: 9%;
+  right: 11%;
+  width: 70px;
+  height: 70px;
+  background: radial-gradient(circle at 38% 36%, #ffffff, #e6f4ff 55%, #b9d8ee 100%);
+  box-shadow: 0 0 0 14px rgb(200 230 255 / 8%), 0 0 90px 30px rgb(170 215 255 / 28%);
+  opacity: 0.95;
+}
+.shore-sea {
+  top: 40%;
+  height: 40%;
+  background:
+    radial-gradient(ellipse 40% 30% at 86% 0%, rgb(255 190 130 / 38%), transparent 70%),
+    linear-gradient(180deg, #1d6f93 0%, #0e4f72 22%, #083a58 50%, #04263d 78%, #021a2c 100%);
+}
+.shore-sea::before,
+.shore-sea::after {
+  background: repeating-linear-gradient(90deg, rgb(190 240 255 / 0%) 0 28px, rgb(190 240 255 / 22%) 28px 46px, rgb(190 240 255 / 0%) 46px 78px);
+}
+.shore-glint {
+  background:
+    linear-gradient(180deg, rgb(255 214 170 / 22%), transparent 10%),
+    linear-gradient(105deg, transparent 30%, rgb(170 240 255 / 14%) 42%, transparent 54%);
+}
+.shore-horizon {
+  position: absolute;
+  left: 0; right: 0;
+  top: 40%;
+  height: 2px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(120 220 255 / 15%), rgb(170 235 255 / 70%) 45%, rgb(255 206 150 / 95%) 86%, rgb(255 206 150 / 30%));
+  box-shadow: 0 0 18px 4px rgb(140 225 255 / 35%), 0 -26px 60px rgb(255 180 120 / 18%);
+}
+.shore-tracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+.track-line {
+  fill: none;
+  stroke: url(#track-fade);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 10 12;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 6px rgb(120 235 255 / 70%));
+  animation: trackFlow 6s linear infinite;
+  opacity: 0.75;
+}
+.track-line-2 { animation-duration: 8s; opacity: 0.55; }
+.track-line-3 { animation-duration: 7s; opacity: 0.45; }
+.track-dots circle { fill: #d8fbff; filter: drop-shadow(0 0 6px #7ff0ff); }
+@keyframes trackFlow { to { stroke-dashoffset: -220; } }
+
+.shore-sand {
+  height: 24%;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 0%, rgb(255 214 170 / 22%), transparent 70%),
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 10%) 0 2px, transparent 3px),
+    linear-gradient(180deg, #cdb489 0%, #a98f66 40%, #6f5c42 100%);
+  box-shadow: inset 0 14px 30px rgb(255 236 200 / 12%);
+}
+.shore-foam {
+  bottom: 21%;
+  background: radial-gradient(ellipse at 50% 0%, rgb(210 245 255 / 70%), rgb(210 245 255 / 0%) 70%);
+}
+.shore-hero::after {
+  background:
+    linear-gradient(118deg, transparent 58%, rgb(170 235 255 / 10%) 62%, transparent 68%),
+    linear-gradient(112deg, transparent 70%, rgb(190 240 255 / 9%) 74%, transparent 80%),
+    linear-gradient(124deg, transparent 80%, rgb(255 220 180 / 10%) 84%, transparent 89%);
+  mix-blend-mode: screen;
+  z-index: 2;
+}
+.shore-hero .hero-rays { opacity: 0.5; z-index: 2; }
+
+/* 導覽：細緻玻璃 */
+.shore-hero .topbar {
+  margin-top: 16px;
+  padding: 6px 8px 6px 6px;
+  background: rgb(6 22 38 / 45%);
+  border: 1px solid rgb(170 230 255 / 18%);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 30%);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+.shore-hero .brand { color: #f2fbff; text-shadow: none; letter-spacing: 0.02em; }
+.shore-hero .topbar-note {
+  background: transparent;
+  border: 1px solid rgb(170 230 255 / 22%);
+  color: #bfe9f7;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+
+/* 標題：巨型、留白、發光 */
+.shore-hero .hero-inner {
+  position: relative;
+  z-index: 4;
+}
+.shore-hero .hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8fe6f7;
+  font-size: 0.82rem;
+  letter-spacing: 0.32em;
+  font-weight: 800;
+}
+.shore-hero .hero-kicker::before {
+  content: "";
+  width: 7px; height: 7px;
+  border-radius: 2px;
+  background: #ff8a6a;
+  box-shadow: 0 0 12px #ff8a6a;
+}
+.shore-hero h1 {
+  margin-top: 14px;
+  font-size: clamp(3.4rem, 7.6vw, 6.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #f6fcff;
+  text-shadow: 0 0 40px rgb(120 220 255 / 25%), 0 2px 30px rgb(0 0 0 / 45%);
+}
+.shore-hero h1 span {
+  background: linear-gradient(100deg, #9ff3ff 0%, #5fd3f0 40%, #ffb27a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px rgb(95 211 240 / 35%));
+}
+.shore-hero .hero-lead {
+  color: #cfe9f3;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 50%);
+  font-weight: 500;
+  max-width: 28rem;
+}
+.shore-hero .btn-primary {
+  gap: 10px;
+  padding: 13px 26px;
+  background: #f4fbff;
+  color: #031a2a;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 40%), 0 10px 40px rgb(120 225 255 / 35%);
+}
+.shore-hero .btn-primary::after {
+  content: "";
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: #ff7a59;
+  box-shadow: 0 0 10px #ff7a59;
+}
+.shore-hero .btn-ghost {
+  background: rgb(255 255 255 / 6%);
+  color: #eaf8ff;
+  border: 1px solid rgb(180 235 255 / 35%);
+  box-shadow: none;
+  backdrop-filter: blur(10px);
+}
+.shore-hero .hero-facts { gap: 0; }
+.shore-hero .hero-facts li {
+  min-width: 0;
+  padding: 4px 22px 4px 0;
+  margin-right: 22px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-right: 1px solid rgb(170 230 255 / 22%);
+  color: #f2fbff;
+}
+.shore-hero .hero-facts li:last-child { border-right: 0; margin-right: 0; }
+.shore-hero .hero-facts strong { font-size: 1.35rem; letter-spacing: 0.01em; }
+.shore-hero .hero-facts span { color: #9fd3e4; }
+
+/* 海龜群：聲納光圈，呼應 OceanX 的圓形光暈 */
+.scene-sonar {
+  position: absolute;
+  right: 16%;
+  top: 52px;
+  width: 186px;
+  height: 186px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgb(120 230 255 / 22%) 0%, rgb(120 230 255 / 8%) 45%, transparent 70%);
+  transform: scale(1.9);
+  z-index: 0;
+}
+.scene-sonar::before,
+.scene-sonar::after {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  border: 1px solid rgb(150 235 255 / 35%);
+  animation: sonarPulse 5s ease-out infinite;
+}
+.scene-sonar::after { inset: -62%; animation-delay: 2.5s; border-color: rgb(150 235 255 / 22%); }
+@keyframes sonarPulse {
+  0% { transform: scale(0.8); opacity: 0.9; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+.shore-hero .scene-turtle { z-index: 1; }
+.shore-hero .scene-turtle svg {
+  filter: drop-shadow(0 0 14px rgb(130 235 255 / 35%)) drop-shadow(0 10px 10px rgb(0 10 20 / 45%));
+}
+.shore-hero .scene-jelly,
+.shore-hero .scene-fish,
+.shore-hero .scene-boat { filter: drop-shadow(0 0 10px rgb(160 235 255 / 30%)); }
+.shore-diver { filter: drop-shadow(0 0 18px rgb(255 200 130 / 18%)) drop-shadow(0 14px 10px rgb(0 0 0 / 45%)); }
+
+.dive-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #f4e6cf;
+  font-size: 0.72rem;
+  letter-spacing: 0.3em;
+  text-decoration: none;
+  opacity: 0.85;
+}
+.dive-cue span {
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(180deg, transparent, #f4e6cf);
+  animation: cueDrop 2.2s ease-in-out infinite;
+}
+@keyframes cueDrop { 0%, 100% { transform: scaleY(0.5); transform-origin: top; opacity: 0.4; } 50% { transform: scaleY(1); opacity: 1; } }
+
+@media (min-width: 861px) {
+  .shore-hero .hero-inner { padding-top: 56px; }
+}
+
+@media (max-width: 860px) {
+  .shore-hero { min-height: 0; }
+  .shore-sun { width: 46px; height: 46px; top: 9%; right: 8%; }
+  .shore-hero .topbar { margin-top: 10px; }
+  .shore-hero h1 { font-size: clamp(3rem, 15vw, 4.4rem); }
+  .shore-hero .hero-kicker { letter-spacing: 0.22em; font-size: 0.74rem; }
+  .shore-hero .hero-facts li { padding-right: 14px; margin-right: 14px; }
+  .shore-hero .hero-facts strong { font-size: 1.1rem; }
+  .scene-sonar {
+    left: 30%;
+    right: auto;
+    top: 22px;
+    width: 108px;
+    height: 108px;
+  }
+  .dive-cue { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-line, .scene-sonar::before, .scene-sonar::after, .dive-cue span { animation: none !important; }
+}
+
+/* ---- 修正：海平面與沙灘改用固定位置，對齊海龜群，不隨開場高度百分比漂移 ---- */
+@media (min-width: 861px) {
+  .shore-sky { inset: 0 0 auto 0; height: 326px; }
+  .shore-sea { top: 326px; height: auto; bottom: 0; }
+  .shore-horizon { top: 326px; }
+  .shore-sand { height: auto; top: calc(100% - 318px); bottom: 0; }
+  .shore-foam { bottom: auto; top: calc(100% - 330px); }
+  .shore-tracks { clip-path: inset(326px 0 300px 0); }
+}
+@media (max-width: 860px) {
+  .shore-hero { min-height: 0; padding-bottom: 0; }
+  .shore-sky { inset: 0 0 auto 0; height: 46%; }
+  .shore-sea { top: 46%; height: auto; bottom: 0; }
+  .shore-horizon { top: 46%; }
+  .shore-sand { height: 150px; top: auto; bottom: 0; }
+  .shore-foam { bottom: 138px; }
+  .shore-hero .hero-scene { margin-bottom: 26px; }
+  .shore-tracks { clip-path: inset(40% 0 140px 0); }
+}
+
+/* ---- 桌機：文字區收緊，讓資料列留在海裡、不被沙灘蓋住 ---- */
+@media (min-width: 861px) {
+  .shore-hero .hero-inner { padding-bottom: 40px; }
+  .shore-hero h1 { font-size: clamp(3.2rem, 6.4vw, 5.6rem); margin-bottom: 12px; }
+  .shore-hero .hero-lead { margin-bottom: 16px; }
+  .shore-hero .hero-actions { margin-bottom: 16px; }
+}
+
+/* ---- 手機：海平面固定在說明文字與按鈕之間，不穿過按鈕 ---- */
+@media (max-width: 860px) {
+  .shore-sky { height: 322px; }
+  .shore-sea { top: 322px; }
+  .shore-horizon { top: 322px; }
+}
+@media (max-width: 374px) {
+  .shore-sky { height: 316px; }
+  .shore-sea { top: 316px; }
+  .shore-horizon { top: 316px; }
+}
+
+/* ---- 手機：聲納圈縮小，不壓到沙灘與岸上的你 ---- */
+@media (max-width: 860px) {
+  .scene-sonar { transform: scale(1.35); background: radial-gradient(circle, rgb(120 230 255 / 18%) 0%, rgb(120 230 255 / 6%) 50%, transparent 72%); }
+  .scene-sonar::before { inset: -18%; }
+  .scene-sonar::after { inset: -36%; }
+}
+
+
+/* ==========================================================================
+   v3: 2026 暮色深海玻璃篩選系統 ＋ 自然慢速水下動畫
+   ========================================================================== */
+
+/* ---- 1. 開場與地圖標記動畫：改為更慢、幅小、多段錯開的水下漂動（去 Flash 補間感） ---- */
+.scene-turtle-a {
+  animation: swimA 17s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation-delay: -2s;
+}
+.scene-turtle-b {
+  animation: swimB 20s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation-delay: -7s;
+}
+.scene-turtle-c {
+  animation: swimC 23s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation-delay: -11s;
+}
+@keyframes swimA {
+  0%, 100% { transform: translate(0px, 0px) rotate(-6deg); }
+  25% { transform: translate(-5px, -7px) rotate(-4deg); }
+  55% { transform: translate(-9px, -3px) rotate(-2.5deg); }
+  80% { transform: translate(-3px, 4px) rotate(-5deg); }
+}
+@keyframes swimB {
+  0%, 100% { transform: translate(0px, 0px) rotate(11deg); }
+  30% { transform: translate(6px, -6px) rotate(8deg); }
+  62% { transform: translate(9px, 2px) rotate(6.5deg); }
+  85% { transform: translate(3px, 5px) rotate(9.5deg); }
+}
+@keyframes swimC {
+  0%, 100% { transform: translate(0px, 0px) rotate(16deg); }
+  33% { transform: translate(5px, 5px) rotate(19deg); }
+  66% { transform: translate(-3px, 7px) rotate(14deg); }
+}
+.flipper-l {
+  animation: paddleL 4.4s ease-in-out infinite;
+}
+.flipper-r {
+  animation: paddleR 4.4s ease-in-out infinite;
+  animation-delay: -0.35s;
+}
+@keyframes paddleL {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(-9deg); }
+  75% { transform: rotate(-3deg); }
+}
+@keyframes paddleR {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(9deg); }
+  75% { transform: rotate(3deg); }
+}
+.scene-boat {
+  animation: boat 9.5s ease-in-out infinite;
+  animation-delay: -3s;
+}
+@keyframes boat {
+  0%, 100% { transform: translateY(0px) rotate(-1.6deg); }
+  35% { transform: translateY(-4px) rotate(1.2deg); }
+  70% { transform: translateY(-1.5px) rotate(1.8deg); }
+}
+.scene-fish-a {
+  animation: fishA 16s ease-in-out infinite;
+  animation-delay: -4s;
+}
+.scene-fish-b {
+  animation: fishB 18s ease-in-out infinite;
+  animation-delay: -9s;
+}
+@keyframes fishA {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  30% { transform: translate(9px, -4px) rotate(-1.5deg); }
+  65% { transform: translate(12px, 2px) rotate(1deg); }
+  88% { transform: translate(4px, 3px) rotate(0.5deg); }
+}
+@keyframes fishB {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  35% { transform: translate(-8px, 3px) rotate(1.5deg); }
+  70% { transform: translate(-11px, -3px) rotate(-1deg); }
+}
+.scene-jelly {
+  animation: jelly 13s ease-in-out infinite;
+  animation-delay: -5s;
+}
+@keyframes jelly {
+  0%, 100% { transform: translateY(0px) scaleY(1) scaleX(1); }
+  40% { transform: translateY(-9px) scaleY(1.04) scaleX(0.97); }
+  75% { transform: translateY(-4px) scaleY(0.98) scaleX(1.02); }
+}
+.seaweed {
+  animation: sway 9.5s ease-in-out infinite;
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(3deg); }
+}
+
+/* 地圖上停著的海龜改為極輕微漂浮；游動中的海龜交給 JS 平滑轉向，不疊加搖晃 */
+.turtle-marker .marker-bubble svg {
+  animation: mapSwim 7.8s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+@keyframes mapSwim {
+  0%, 100% { transform: translateY(0px) rotate(-1.2deg); }
+  50% { transform: translateY(-1.8px) rotate(1.2deg); }
+}
+.turtle-marker.is-swimmer .marker-bubble svg {
+  animation: none !important;
+}
+.turtle-marker.is-swimmer .swimmer-rot {
+  display: inline-grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.turtle-marker.is-swimmer .marker-bubble {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 72%), 0 6px 18px rgb(0 16 32 / 48%);
+}
+.boat-marker svg {
+  animation: boatBob 6.8s ease-in-out infinite;
+}
+@keyframes boatBob {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-2px) rotate(1.5deg); }
+}
+
+/* ---- 2. 現代暮色深海玻璃控制列 (.control-card) ---- */
+.control-card {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: auto;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: auto;
+  max-width: min(740px, calc(100% - 84px));
+  padding: 8px 10px 9px;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(7 22 36 / 76%);
+  box-shadow:
+    0 14px 40px rgb(0 8 18 / 44%),
+    inset 0 1px 0 rgb(255 255 255 / 9%);
+  backdrop-filter: blur(20px) saturate(1.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+  color: #eef8fc;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-row-main {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.hud-sep {
+  width: 1px;
+  height: 18px;
+  background: rgb(255 255 255 / 12%);
+  flex-shrink: 0;
+}
+
+/* 年份分段控制（滑動色塊） */
+.year-seg {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgb(255 255 255 / 7%);
+}
+.year-thumb {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  bottom: 3px;
+  border-radius: 999px;
+  background: #ff7459;
+  box-shadow: 0 3px 12px rgb(255 116 89 / 38%);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.control-card .year-btn {
+  position: relative;
+  z-index: 1;
+  min-height: 28px;
+  padding: 3px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent !important;
+  color: rgb(228 244 252 / 74%);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+.control-card .year-btn:hover {
+  color: #ffffff;
+  background: transparent !important;
+}
+.control-card .year-btn[aria-pressed="true"] {
+  color: #ffffff;
+  font-weight: 700;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 圖層小開關（無核取方塊、無外框藥丸） */
+.layer-switches {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.switch-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  color: rgb(232 246 252 / 86%);
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: opacity 180ms ease;
+}
+.switch-item input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.switch-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
+  transition: background 200ms ease;
+  flex-shrink: 0;
+}
+.switch-knob {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translateX(2px);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 32%);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.switch-item input:checked + .switch-track {
+  background: #ff7459;
+}
+.switch-item input:checked + .switch-track .switch-knob {
+  transform: translateX(15px);
+}
+.switch-item input:focus-visible + .switch-track {
+  outline: 2px solid rgb(255 255 255 / 65%);
+  outline-offset: 2px;
+}
+.switch-item.is-disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* 安靜的圖示按鈕（重播、怎麼用） */
+.hud-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(228 244 252 / 78%);
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+}
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.icon-btn:hover {
+  background: rgb(255 255 255 / 11%);
+  color: #ffffff;
+}
+.icon-btn[aria-expanded="true"] {
+  background: rgb(255 116 89 / 22%);
+  color: #ff9c88;
+}
+
+/* ---- 3. 月份可點可拖時間軸 + 淡季節標記 ---- */
+.hud-row-timeline {
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+}
+.tl-all-btn {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(216 238 248 / 65%);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+.tl-all-btn:hover {
+  color: #ffffff;
+  background: rgb(255 255 255 / 8%);
+}
+.tl-all-btn[aria-pressed="true"] {
+  background: rgb(255 116 89 / 20%);
+  color: #ff9d8a;
+  font-weight: 700;
+}
+
+.tl-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 240px;
+  padding: 2px 4px 0;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+.tl-track.is-dragging {
+  cursor: grabbing;
+}
+.tl-rail {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 14%);
+  pointer-events: none;
+}
+.tl-rail-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  border-radius: 2px;
+  background: #ff7459;
+  opacity: 0;
+  transition: left 180ms ease, width 180ms ease, opacity 180ms ease;
+}
+.tl-ticks {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+}
+.tl-tick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0 1px;
+  border: 0;
+  background: transparent;
+  color: rgb(224 242 250 / 78%);
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 150ms ease, opacity 150ms ease;
+}
+.tl-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(210 236 248 / 55%);
+  border: 1.5px solid rgb(7 22 36 / 90%);
+  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.tl-num {
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tl-tick:hover:not(.is-empty) .tl-dot {
+  background: #ffffff;
+  transform: scale(1.25);
+}
+.tl-tick:hover:not(.is-empty) .tl-num {
+  color: #ffffff;
+}
+.tl-tick.is-selected .tl-dot {
+  background: #ff7459;
+  transform: scale(1.42);
+  box-shadow: 0 0 0 3px rgb(255 116 89 / 28%);
+}
+.tl-tick.is-selected .tl-num {
+  color: #ffffff;
+  font-weight: 700;
+}
+.tl-tick.is-empty {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.tl-tick.is-empty .tl-dot {
+  background: transparent;
+  border: 1px dashed rgb(255 255 255 / 55%);
+}
+
+/* 季節較淡標記（春 3–5、夏 6–8、秋 9–11、冬 12–2） */
+.tl-seasons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  border-left: 1px solid rgb(255 255 255 / 10%);
+  flex-shrink: 0;
+}
+.tl-season {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(206 232 244 / 50%);
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 150ms ease, background 150ms ease;
+}
+.tl-season:hover:not(.is-empty) {
+  color: rgb(240 250 255 / 92%);
+  background: rgb(255 255 255 / 8%);
+}
+.tl-season[aria-pressed="true"] {
+  color: #ff9d8a;
+  background: rgb(255 116 89 / 18%);
+  font-weight: 700;
+}
+.tl-season.is-empty {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.tl-hint {
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgb(255 116 89 / 16%);
+  color: #ffd7ce;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* 怎麼用氣泡：同款暮色玻璃 */
+.control-card .dock-pop-help {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  width: min(350px, calc(100vw - 28px));
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(7 22 36 / 90%);
+  box-shadow: 0 18px 44px rgb(0 6 14 / 52%);
+  backdrop-filter: blur(20px);
+}
+.dock-pop-title {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ff9d8a;
+}
+.help-list {
+  font-size: 0.8rem;
+  color: rgb(228 244 252 / 86%);
+  gap: 6px;
+}
+
+/* ---- 4. 底部海龜頭像列 (.turtle-dock) ---- */
+.turtle-dock {
+  position: absolute;
+  left: 210px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 1030;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.map-stage.has-card .turtle-dock {
+  right: 344px;
+}
+.turtle-dock-list {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 6px 8px;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(7 22 36 / 74%);
+  box-shadow:
+    0 12px 34px rgb(0 8 18 / 42%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.turtle-dock-list::-webkit-scrollbar {
+  display: none;
+}
+.dock-avatar-btn {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 44px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgb(226 244 252 / 76%);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 180ms ease, background 180ms ease, color 180ms ease, opacity 180ms ease;
+}
+.dock-avatar-btn:hover {
+  background: rgb(255 255 255 / 9%);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+.dock-avatar-ring {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--turtle-bg, rgb(255 255 255 / 14%));
+  border: 2px solid rgb(255 255 255 / 22%);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.dock-avatar-ring svg {
+  width: 30px;
+  height: 30px;
+}
+.dock-all-ring {
+  background: rgb(255 255 255 / 10%);
+  color: #d8eff8;
+}
+.dock-all-ring svg {
+  width: 17px;
+  height: 17px;
+}
+.dock-avatar-name {
+  font-size: 0.66rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.dock-avatar-btn[aria-pressed="true"] {
+  color: #ffffff;
+}
+.dock-avatar-btn[aria-pressed="true"] .dock-avatar-ring {
+  border-color: #ff7459;
+  box-shadow: 0 0 0 3px rgb(255 116 89 / 32%);
+  transform: scale(1.06);
+}
+.dock-avatar-btn[aria-pressed="true"] .dock-all-ring {
+  background: #ff7459;
+  color: #ffffff;
+}
+.dock-avatar-btn[aria-pressed="true"] .dock-avatar-name {
+  font-weight: 700;
+  color: #ffb2a2;
+}
+.dock-avatar-btn.is-away {
+  opacity: 0.4;
+}
+.dock-avatar-btn.is-away .dock-avatar-ring {
+  border-style: dashed;
+}
+
+/* ---- 5. 無資料引導卡 (.empty-state) ---- */
+.empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1040;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  width: min(360px, calc(100% - 32px));
+  padding: 20px 22px;
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(7 22 36 / 86%);
+  box-shadow: 0 20px 50px rgb(0 8 18 / 55%);
+  backdrop-filter: blur(20px);
+  color: #eef8fc;
+}
+.empty-state[hidden] {
+  display: none;
+}
+.empty-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 26%);
+}
+.empty-avatar svg {
+  width: 48px;
+  height: 48px;
+}
+.empty-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+.empty-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: rgb(216 238 248 / 78%);
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.empty-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 0;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease;
+}
+.empty-btn:hover {
+  transform: translateY(-1px);
+}
+.empty-btn-primary {
+  background: #ff7459;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgb(255 116 89 / 36%);
+}
+.empty-btn-ghost {
+  background: rgb(255 255 255 / 11%);
+  color: #eaf6fc;
+}
+
+/* ---- 6. 動畫播映精簡浮動列 (.follow-hud) ---- */
+.follow-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 90px;
+  transform: translateX(-50%);
+  z-index: 1045;
+  display: none;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(7 22 36 / 82%);
+  box-shadow: 0 10px 30px rgb(0 8 18 / 45%);
+  backdrop-filter: blur(18px);
+  color: #eef8fc;
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.follow-hud.is-on {
+  display: inline-flex;
+}
+.hud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff7459;
+  box-shadow: 0 0 10px rgb(255 116 89 / 80%);
+  animation: recPulse 1.8s ease-in-out infinite;
+}
+.follow-hud.is-paused .hud-dot {
+  animation: none;
+  opacity: 0.45;
+}
+.hud-label {
+  color: #f4fbfe;
+  font-weight: 500;
+}
+.hud-progress {
+  width: 72px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
+  overflow: hidden;
+}
+.hud-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: #ff7459;
+}
+.hud-ctrl {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  color: #eef8fc;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.hud-ctrl svg {
+  width: 12px;
+  height: 12px;
+}
+.hud-ctrl:hover {
+  background: rgb(255 255 255 / 20%);
+}
+
+/* ---- 7. 狀態列與圖例配合底部頭像列調整，避免重疊 ---- */
+.legend {
+  left: 14px;
+  bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(7 22 36 / 74%);
+  backdrop-filter: blur(16px);
+}
+.view-status,
+.fishing-note {
+  left: 14px;
+  right: auto;
+  bottom: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(7 22 36 / 68%);
+  backdrop-filter: blur(14px);
+  color: rgb(226 244 252 / 86%);
+  font-size: 0.74rem;
+  font-weight: 500;
+  max-width: min(560px, calc(100% - 96px));
+}
+.view-status {
+  top: 108px;
+}
+.fishing-note {
+  top: 138px;
+  color: rgb(255 215 190 / 88%);
+}
+
+/* ---- 8. 手機版（< 980px）：極薄兩層控制、頭像橫向捲動、地圖清楚可見 ---- */
+@media (max-width: 979px) {
+  .control-card {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    padding: 6px 8px 6px;
+    border-radius: 16px;
+    gap: 4px;
+  }
+  .hud-row-main {
+    flex-wrap: wrap;
+    gap: 5px 6px;
+  }
+  .year-seg {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 2px;
+  }
+  .year-thumb {
+    top: 2px;
+    bottom: 2px;
+    left: 0;
+  }
+  .control-card .year-btn {
+    min-height: 26px;
+    padding: 2px 0;
+    font-size: 0.72rem;
+    text-align: center;
+  }
+  .hud-sep {
+    display: none;
+  }
+  .hud-icons {
+    order: 2;
+    gap: 1px;
+  }
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+  .icon-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .layer-switches {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 14px;
+    padding-top: 3px;
+    border-top: 1px solid rgb(255 255 255 / 7%);
+  }
+  .switch-item {
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+  .switch-track {
+    width: 26px;
+    height: 15px;
+  }
+  .switch-knob {
+    width: 11px;
+    height: 11px;
+  }
+  .switch-item input:checked + .switch-track .switch-knob {
+    transform: translateX(13px);
+  }
+
+  .hud-row-timeline {
+    gap: 4px;
+    padding-top: 3px;
+  }
+  .tl-all-btn {
+    padding: 2px 6px;
+    font-size: 0.68rem;
+  }
+  .tl-track {
+    min-width: 0;
+    padding: 2px 2px 0;
+  }
+  .tl-rail {
+    left: 8px;
+    right: 8px;
+    top: 7px;
+  }
+  .tl-dot {
+    width: 6px;
+    height: 6px;
+  }
+  .tl-num {
+    font-size: 0.62rem;
+  }
+  .tl-seasons {
+    gap: 1px;
+    padding-left: 4px;
+  }
+  .tl-season {
+    padding: 2px 4px;
+    font-size: 0.65rem;
+  }
+
+  .view-status {
+    display: none;
+  }
+  .fishing-note {
+    top: auto;
+    bottom: 92px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    font-size: 0.68rem;
+    border-radius: 10px;
+  }
+
+  .turtle-dock {
+    left: 8px;
+    right: 8px;
+    bottom: 24px;
+  }
+  .map-stage.has-card .turtle-dock,
+  body.is-single-turtle .turtle-dock {
+    display: none;
+  }
+  .turtle-dock-list {
+    padding: 5px 6px;
+    gap: 2px;
+    border-radius: 15px;
+  }
+  .dock-avatar-btn {
+    min-width: 40px;
+    padding: 2px 3px;
+  }
+  .dock-avatar-ring {
+    width: 30px;
+    height: 30px;
+  }
+  .dock-avatar-ring svg {
+    width: 26px;
+    height: 26px;
+  }
+  .dock-avatar-name {
+    font-size: 0.6rem;
+  }
+
+  .follow-hud {
+    top: 122px;
+    bottom: auto;
+    padding: 5px 9px 5px 10px;
+    font-size: 0.72rem;
+    gap: 7px;
+  }
+  .hud-progress {
+    width: 48px;
+  }
+
+  /* 手機版縮放按鈕往下移，避免與頂部控制列或播映列重疊 */
+  .leaflet-top.leaflet-right {
+    top: 118px;
+    transition: top 200ms ease;
+  }
+  body[data-animation="running"] .leaflet-top.leaflet-right {
+    top: 162px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-thumb,
+  .switch-knob,
+  .tl-rail-fill {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   v3 修正：矮桌機開場海龜群留在海裡；手機月份時間軸數字放大、較好點
+   ========================================================================== */
+
+/* 原因：桌機沙灘固定從底部往上 318px，海龜群卻固定從頂端的海平面往下排。
+   視窗變矮（例如 1280×800）時沙灘往上頂，蓋住黃色蝴蝶結海龜與戴紅帽的大海龜。
+   修法：矮視窗時把沙灘上緣固定在海龜群（含漂動範圍）下方，並把岸上的人縮小到仍站在沙灘上。 */
+@media (min-width: 861px) and (max-height: 889px) {
+  .shore-sand {
+    top: min(572px, calc(100% - 150px));
+  }
+  .shore-foam {
+    top: calc(min(572px, calc(100% - 150px)) - 12px);
+  }
+  .shore-tracks {
+    clip-path: inset(326px 0 max(150px, calc(100% - 572px)) 0);
+  }
+  .shore-diver {
+    width: clamp(72px, calc((100svh - 604px) / 1.545), 162px);
+  }
+}
+
+@media (max-width: 979px) {
+  .hud-row-timeline {
+    gap: 6px;
+    padding-top: 4px;
+  }
+  .tl-all-btn {
+    padding: 6px 6px;
+    font-size: 0.78rem;
+  }
+  .tl-track {
+    padding: 0 2px;
+  }
+  .tl-rail {
+    top: 11px;
+    height: 2px;
+  }
+  .tl-tick {
+    min-height: 38px;
+    justify-content: flex-start;
+    gap: 5px;
+    padding: 6px 0 5px;
+  }
+  .tl-ticks {
+    grid-template-columns: repeat(9, minmax(0, 1fr)) repeat(3, minmax(0, 1.45fr));
+  }
+  .tl-dot {
+    width: 8px;
+    height: 8px;
+  }
+  .tl-num {
+    font-size: 0.86rem;
+    font-weight: 650;
+    color: rgb(236 248 255 / 94%);
+  }
+  .tl-seasons {
+    padding-left: 5px;
+  }
+  .tl-season {
+    padding: 6px 4px;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .tl-ticks { grid-template-columns: repeat(9, minmax(0, 1fr)) repeat(3, minmax(0, 1.6fr)); }
+  .tl-num { font-size: 0.74rem; letter-spacing: -0.02em; }
+  .tl-season { padding: 6px 3px; }
+  .tl-all-btn { padding: 6px 4px; }
+}
+
+/* 窄桌機（約 861–1240px）：場景欄變窄，但海龜、魚、水母尺寸不變，粉紅花海龜會壓到大紅帽海龜。
+   先把角色改成從場景右緣以固定 px 定位（等同 1280px 時的間距），再依視窗寬度等比縮小整群。 */
+@media (min-width: 861px) and (max-width: 1240px) {
+  .shore-hero .hero-scene {
+    transform: scale(clamp(0.5, calc((51.1vw - 181px) / 473px), 1));
+    transform-origin: 100% 0;
+  }
+  .shore-hero .hero-scene .scene-turtle-a,
+  .shore-hero .hero-scene .scene-turtle-b,
+  .shore-hero .hero-scene .scene-turtle-c,
+  .shore-hero .hero-scene .scene-jelly,
+  .shore-hero .hero-scene .scene-fish-a,
+  .shore-hero .hero-scene .scene-fish-b,
+  .shore-hero .hero-scene .scene-boat,
+  .shore-hero .hero-scene .scene-sonar {
+    left: auto;
+    right: var(--scene-right);
+  }
+  .shore-hero .scene-turtle-a, .shore-hero .scene-sonar { --scene-right: 74px; }
+  .shore-hero .scene-turtle-b { --scene-right: 326px; }
+  .shore-hero .scene-turtle-c { --scene-right: 312px; }
+  .shore-hero .scene-jelly { --scene-right: 0px; }
+  .shore-hero .scene-fish-a { --scene-right: 240px; }
+  .shore-hero .scene-fish-b { --scene-right: 20px; }
+  .shore-hero .scene-boat { --scene-right: 28px; }
+}
+
 /* ---------- 高漁船密度暴露視覺與指標（2026 敘事改版） ---------- */
 .swatch-exposure {
   background: linear-gradient(90deg, #d93829 0%, #e54834 55%, #e07a18 100%);
@@ -2815,7 +4654,9 @@ body.is-single-turtle .mask-rim {
 @media (max-width: 979px) {
   .map-card .fishing-note {
     top: auto !important;
-    bottom: 322px !important;
+    bottom: 14px !important;
+    left: 8px;
+    right: 8px;
   }
 }
 
@@ -2860,6 +4701,12 @@ body.is-single-turtle .mask-rim {
   .legend {
     width: 312px;
   }
+  .turtle-dock {
+    left: 336px;
+  }
+  .map-stage.has-card .turtle-dock {
+    right: 396px;
+  }
   .legend-exp-item { align-items: flex-start; }
   .legend-exp-item .legend-line { margin-top: 0.55em; }
 }
@@ -2889,11 +4736,4 @@ body.is-single-turtle .mask-rim {
   #map > .info-card .info-hero h3::before { content: ""; font-size: 0.78rem; color: #3d6474; }
   #map > .info-card .info-exposure { padding-right: 30px; }
   #map > .info-card .info-close { width: 30px !important; height: 30px !important; top: 6px; right: 6px; }
-}
-/* 圖例加寬後，底部狀態列往右移，避免壓到圖例文字 */
-@media (min-width: 980px) {
-  .fishing-note,
-  .view-status {
-    left: 336px;
-  }
 }

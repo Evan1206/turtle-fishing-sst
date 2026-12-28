@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=20">
+    <link rel="stylesheet" href="./style.css?v=22">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -75,6 +75,23 @@
       <div class="shore-sea" aria-hidden="true">
         <span class="shore-glint"></span>
       </div>
+      <svg class="shore-tracks" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="track-fade" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#7ff0ff" stop-opacity="0"></stop>
+            <stop offset="0.35" stop-color="#7ff0ff" stop-opacity="0.9"></stop>
+            <stop offset="1" stop-color="#ffd27a" stop-opacity="0.55"></stop>
+          </linearGradient>
+        </defs>
+        <path class="track-line track-line-1" d="M470 470 C 560 420, 640 520, 760 470 S 960 400, 1080 455 S 1280 520, 1440 430"></path>
+        <path class="track-line track-line-2" d="M520 560 C 640 600, 720 500, 860 545 S 1040 610, 1180 540 S 1340 470, 1440 520"></path>
+        <path class="track-line track-line-3" d="M440 520 C 520 560, 600 470, 700 520 S 820 600, 940 520"></path>
+        <g class="track-dots">
+          <circle cx="760" cy="470" r="3"></circle><circle cx="1080" cy="455" r="3"></circle>
+          <circle cx="860" cy="545" r="3"></circle><circle cx="1180" cy="540" r="3"></circle>
+        </g>
+      </svg>
+      <div class="shore-horizon" aria-hidden="true"></div>
       <div class="shore-diver" aria-hidden="true">
         <svg class="diver-svg" viewBox="0 0 220 340" aria-hidden="true" focusable="false">
             <ellipse cx="72" cy="322" rx="38" ry="11" fill="#176f8c" transform="rotate(-16 72 322)"></ellipse>
@@ -141,6 +158,7 @@
         </div>
 
         <div class="hero-scene" aria-hidden="true">
+          <span class="scene-sonar"></span>
           <div class="scene-turtle scene-turtle-a" id="scene-turtle-a"></div>
           <div class="scene-turtle scene-turtle-b" id="scene-turtle-b"></div>
           <div class="scene-turtle scene-turtle-c" id="scene-turtle-c"></div>
@@ -188,31 +206,94 @@
           <path class="wave wave-front" d="M0 56 C 160 20 320 84 520 52 C 700 24 880 80 1060 50 C 1240 22 1360 64 1440 50 L1440 90 L0 90 Z"></path>
         </svg>
       </div>
+      <a class="dive-cue" href="#how" aria-hidden="true" tabindex="-1"><span></span>向下潛入</a>
     </header>
+
+
+    <section class="how-band" id="how" aria-labelledby="how-title">
+      <div class="how-inner">
+        <div class="how-head">
+          <p class="how-kicker">這個網站能做什麼</p>
+          <h2 id="how-title">從岸上，跟著 12 隻海龜朋友回到 2015–2019 年</h2>
+        </div>
+        <ol class="how-steps">
+          <li><span class="how-num">1</span><b>下水</b><p>按「下水找海龜」，地圖會畫出每隻海龜的歷史路線。</p></li>
+          <li><span class="how-num">2</span><b>選時間</b><p>用「年份」和「月份」只看某一段時間的路線。</p></li>
+          <li><span class="how-num">3</span><b>點一隻海龜</b><p>點地圖上的海龜，看牠去了哪裡、為什麼去那裡。</p></li>
+          <li><span class="how-num">4</span><b>對照漁船</b><p>橘色區塊是 2017–2018 年的漁船作業，可開關或重播路線。</p></li>
+        </ol>
+      </div>
+    </section>
 
     <main class="page-shell">
       <section class="control-card" id="controls" aria-labelledby="control-title">
-        <div class="control-head">
-          <h2 id="control-title">選擇年份與海龜</h2>
+        <h2 id="control-title" class="sr-only">選擇年份、月份、圖層與海龜</h2>
+
+        <div class="hud-row hud-row-main">
+          <div class="year-seg" id="year-buttons" role="group" aria-label="選擇年份">
+            <span class="year-thumb" id="year-thumb" aria-hidden="true"></span>
+            <button type="button" class="year-btn" data-year="all" aria-pressed="true">全部</button>
+            <button type="button" class="year-btn" data-year="2015" aria-pressed="false">2015</button>
+            <button type="button" class="year-btn" data-year="2016" aria-pressed="false">2016</button>
+            <button type="button" class="year-btn" data-year="2017" aria-pressed="false">2017</button>
+            <button type="button" class="year-btn" data-year="2018" aria-pressed="false">2018</button>
+            <button type="button" class="year-btn" data-year="2019" aria-pressed="false">2019</button>
+          </div>
+
+          <span class="hud-sep" aria-hidden="true"></span>
+
+          <div class="layer-switches" id="layer-switches" aria-label="圖層顯示控制">
+            <label class="switch-item" for="toggle-routes">
+              <input id="toggle-routes" type="checkbox" checked>
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              <span class="switch-label">海龜路線</span>
+            </label>
+            <label class="switch-item" for="toggle-exposure">
+              <input id="toggle-exposure" type="checkbox" checked>
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              <span class="switch-label">高密度航段</span>
+            </label>
+            <label class="switch-item" for="toggle-fishing">
+              <input id="toggle-fishing" type="checkbox" checked>
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              <span class="switch-label">漁船作業</span>
+            </label>
+          </div>
+
+          <span class="hud-sep hud-sep-icons" aria-hidden="true"></span>
+
+          <div class="hud-icons">
+            <button type="button" class="icon-btn" id="replay-btn" aria-label="重播路線動畫" title="重播路線動畫">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5 L15.5 10 L6 15.5 Z" fill="currentColor"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="help-toggle" aria-expanded="false" aria-controls="help-pop" aria-label="怎麼用" title="怎麼用">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.9 7.8a2.2 2.2 0 1 1 3.3 1.9c-.8.45-1.2.9-1.2 1.8v.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="14.4" r="1" fill="currentColor"/></svg>
+            </button>
+          </div>
         </div>
 
-        <div class="year-buttons" id="year-buttons" role="group" aria-label="選擇年份">
-          <button type="button" class="year-btn" data-year="all" aria-pressed="true">全部</button>
-          <button type="button" class="year-btn" data-year="2015" aria-pressed="false">2015</button>
-          <button type="button" class="year-btn" data-year="2016" aria-pressed="false">2016</button>
-          <button type="button" class="year-btn" data-year="2017" aria-pressed="false">2017</button>
-          <button type="button" class="year-btn" data-year="2018" aria-pressed="false">2018</button>
-          <button type="button" class="year-btn" data-year="2019" aria-pressed="false">2019</button>
+        <div class="hud-row hud-row-timeline" aria-label="月份與季節時間軸">
+          <button type="button" class="tl-all-btn" id="month-all-btn" data-period="all" aria-pressed="true">全部</button>
+          <div class="tl-track" id="month-track" role="group" aria-label="拖曳或點選 1 到 12 月">
+            <div class="tl-rail" aria-hidden="true">
+              <div class="tl-rail-fill" id="tl-rail-fill"></div>
+            </div>
+            <div class="tl-ticks" id="month-ticks"></div>
+          </div>
+          <div class="tl-seasons" id="season-buttons" role="group" aria-label="快速選季節"></div>
         </div>
 
-        <div class="month-row">
-          <span class="month-label" id="month-label">月份</span>
-          <div class="month-buttons" id="month-buttons" role="group" aria-labelledby="month-label"></div>
-        </div>
+        <p class="tl-hint" id="timeline-hint" role="status" hidden></p>
 
-        <div class="turtle-row">
-          <span class="month-label" id="turtle-label">海龜</span>
-          <div class="turtle-buttons" id="turtle-buttons" role="group" aria-labelledby="turtle-label"></div>
+        <div class="dock-pop dock-pop-help" id="help-pop" hidden>
+          <p class="dock-pop-title">這張地圖可以做什麼</p>
+          <ul class="help-list">
+            <li><b>年份</b>：點選上方年份分段，只看那一年的路線；「全部」為 2015–2019 年。</li>
+            <li><b>月份時間軸</b>：點一下或左右拖曳 1–12 月刻度，也能點右側「春／夏／秋／冬」快速切換。較淡的月份代表那年無定位紀錄。</li>
+            <li><b>海龜頭像列</b>：點地圖下方任一隻海龜頭像，或直接點地圖上的海龜，只看牠的路線並打開資料卡。</li>
+            <li><b>圖層開關</b>：可分別開關彩色海龜路線、高密度暴露航段與 2017–2018 年的漁船作業區。</li>
+            <li><b>重播動畫</b>：按播放圖示讓海龜沿路線慢慢游一次；播映時可暫停或調速。</li>
+          </ul>
         </div>
       </section>
 
@@ -221,26 +302,6 @@
           <div>
             <p class="section-kicker" id="view-kicker">全部年份 · 2015–2019</p>
             <h2 id="map-title">海龜朋友的路線地圖</h2>
-          </div>
-          <div class="layer-controls" aria-label="圖層顯示控制">
-            <label class="chip-toggle">
-              <input id="toggle-routes" type="checkbox" checked>
-              <span class="swatch swatch-route" aria-hidden="true"></span>
-              海龜路線
-            </label>
-            <label class="chip-toggle">
-              <input id="toggle-exposure" type="checkbox" checked>
-              <span class="swatch swatch-exposure" aria-hidden="true"></span>
-              高密度航段
-            </label>
-            <label class="chip-toggle">
-              <input id="toggle-fishing" type="checkbox" checked>
-              <svg class="chip-boat" aria-hidden="true"><use href="#boat-shape"></use></svg>
-              漁船作業
-            </label>
-            <button type="button" class="chip-toggle replay-btn" id="replay-btn">
-              <span aria-hidden="true">▶</span> 重播路線動畫
-            </button>
           </div>
         </div>
 
@@ -314,6 +375,20 @@
                 <span class="legend-exp-depth"><i class="legend-dots" aria-hidden="true"><b></b><b></b></i>紅點顏色越深 = 該段路徑經過的漁船作業密度越高</span>
               </div>
             </div>
+
+            <div class="empty-state" id="empty-state" role="status" hidden>
+              <span class="empty-avatar" id="empty-avatar" aria-hidden="true"></span>
+              <strong class="empty-title" id="empty-title">此期間沒有定位紀錄</strong>
+              <p class="empty-desc" id="empty-desc"></p>
+              <div class="empty-actions">
+                <button type="button" class="empty-btn empty-btn-primary" id="empty-jump-btn">回到有資料的年份</button>
+                <button type="button" class="empty-btn empty-btn-ghost" id="empty-all-btn">看目前全部海龜</button>
+              </div>
+            </div>
+
+            <nav class="turtle-dock" id="turtle-dock" aria-label="選擇海龜朋友">
+              <div class="turtle-dock-list" id="turtle-buttons"></div>
+            </nav>
 
             <div id="loading-state" class="loading-state" role="status">
               <span class="loading-turtle" id="loading-turtle" aria-hidden="true"></span>
@@ -465,8 +540,8 @@
               <p>背景橘色網格每格為 0.25° × 0.25°，顏色愈深代表累計漁船作業小時愈多（小船僅為示意）。上方可自由開關「海龜路線」「高密度航段」「漁船作業」。</p>
             </article>
             <article>
-              <h3>篩選期間與點選個體</h3>
-              <p>點選年份、月份或任一隻海龜（地圖圖示、朋友卡片或暴露明細表），會開啟資料卡，顯示該海龜的同月高密度天數、同月所在網格作業時數（同一格同一月只算一次）、跨年參考天數（僅計非同期日），以及高密度網格命中次數、暴露比例與是否有連續高暴露航段。本工具為探索性分析，僅供教育與後續研究參考。</p>
+              <h3>年份時間軸與點選個體</h3>
+              <p>點年份分段、在 1–12 月時間軸點選或拖曳、點季節標籤，或點任一隻海龜（地圖圖示、下方頭像列、朋友卡片或暴露明細表），會開啟資料卡，顯示該海龜的同月高密度天數、同月所在網格作業時數（同一格同一月只算一次）、跨年參考天數（僅計非同期日），以及高密度網格命中次數、暴露比例與是否有連續高暴露航段。本工具為探索性分析，僅供教育與後續研究參考。</p>
             </article>
           </div>
         </details>
@@ -482,7 +557,7 @@
     </footer>
 
     <script src="./vendor/leaflet/leaflet.js"></script>
-    <script src="./exposure.js?v=20"></script>
-    <script src="./app.js?v=20"></script>
+    <script src="./exposure.js?v=21"></script>
+    <script src="./app.js?v=21"></script>
   </body>
 </html>

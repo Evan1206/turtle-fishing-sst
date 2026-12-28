@@ -119,7 +119,7 @@ function accessoryMarkup(look) {
     case "flower":
       return `<g transform="translate(40 9)"><circle cx="0" cy="-3.2" r="2.6" fill="#ff9fbd"/><circle cx="3" cy="-1" r="2.6" fill="#ff9fbd"/><circle cx="1.9" cy="2.6" r="2.6" fill="#ff9fbd"/><circle cx="-1.9" cy="2.6" r="2.6" fill="#ff9fbd"/><circle cx="-3" cy="-1" r="2.6" fill="#ff9fbd"/><circle cx="0" cy="0" r="1.8" fill="#ffe27a"/></g>`;
     case "bow":
-      return `<g transform="translate(24 9)"><path d="M0 0 L-6 -4 V4 Z" fill="#ff6f91" stroke="#c9425f" stroke-width="1"/><path d="M0 0 L6 -4 V4 Z" fill="#ff6f91" stroke="#c9425f" stroke-width="1"/><circle cx="0" cy="0" r="1.8" fill="#ffd166"/></g>`;
+      return `<g class="turtle-bow" transform="translate(27.5 4.5)"><path d="M0 0 L-6 -4 V4 Z" fill="#ff6f91" stroke="#c9425f" stroke-width="1"/><path d="M0 0 L6 -4 V4 Z" fill="#ff6f91" stroke="#c9425f" stroke-width="1"/><circle cx="0" cy="0" r="1.8" fill="#ffd166"/></g>`;
     case "glasses":
       return `<g fill="none" stroke="#3a2a4a" stroke-width="1.6"><circle cx="28.6" cy="10" r="3.4" fill="#bfe9ff" fill-opacity=".7"/><circle cx="35.4" cy="10" r="3.4" fill="#bfe9ff" fill-opacity=".7"/><path d="M32 10 h0.1"/></g>`;
     case "cap":
@@ -492,12 +492,16 @@ function renderRoutes() {
       const latlngs = seg.map((d) => [d[1], d[2]]);
       latlngs.forEach((ll) => bounds.push(ll));
       if (latlngs.length >= 2) {
-        L.polyline(latlngs, { color: "#ffffff", weight: 7, opacity: 0.8, interactive: false, renderer: svgRenderer }).addTo(routeLayer);
+        const casing = L.polyline(latlngs, { color: "#ffffff", weight: 7, opacity: 0.8, interactive: false, renderer: svgRenderer }).addTo(routeLayer);
+        casing._isStaticRoute = true;
+        casing._baseOpacity = 0.8;
         const line = L.polyline(latlngs, { color: look.shellDark, weight: 3.6, opacity: 0.95, renderer: svgRenderer })
           .bindTooltip(`${ind.name}（${seg[0][0]} 至 ${seg[seg.length - 1][0]}）`, { sticky: true, className: "turtle-tip" })
           .addTo(routeLayer);
+        line._isStaticRoute = true;
+        line._baseOpacity = 0.95;
         line.outline = null;
-        if (!longest || seg.length > longest.seg.length) longest = { seg, line, latlngs };
+        if (!longest || seg.length > longest.seg.length) longest = { seg, line, casing, latlngs };
       }
       if (state.turtle !== "all" || latlngs.length < 2) {
         const exp = exposureModel ? exposureModel.byId.get(ind.id) : null;
@@ -777,41 +781,142 @@ function setFollowFishingHidden(hidden) {
   if (typeof updateFishingCopy === "function") updateFishingCopy();
 }
 
+let animState = { paused: false, speed: 1, progress: 0 };
+
+function setStaticRoutesDimmed(dimmed) {
+  routeLayer.eachLayer((layer) => {
+    if (layer._isStaticRoute && layer.setStyle) {
+      layer.setStyle({ opacity: dimmed ? (layer._baseOpacity < 0.85 ? 0.12 : 0.16) : layer._baseOpacity });
+    }
+  });
+}
+
 function stopAnimation() {
   animToken += 1;
+  animState.paused = false;
+  animState.progress = 0;
   const hud = document.querySelector("#follow-hud");
-  if (hud) hud.classList.remove("is-on");
+  if (hud) {
+    hud.classList.remove("is-on", "is-paused");
+    const fill = hud.querySelector(".hud-progress-fill");
+    if (fill) fill.style.width = "0%";
+  }
   document.body.dataset.follow = "off";
+  document.body.dataset.animation = "idle";
   setFollowFishingHidden(false);
   if (animFrame) cancelAnimationFrame(animFrame);
   animFrame = null;
   routeLayer.eachLayer((layer) => {
-    if (layer._isSwimmer || layer._isFollowDiver) routeLayer.removeLayer(layer);
+    if (layer._isSwimmer || layer._isFollowDiver || layer._isLiveTrail) routeLayer.removeLayer(layer);
   });
+  setStaticRoutesDimmed(false);
   setStationaryMarkersHidden(false);
+  if (routesToggle.checked && !map.hasLayer(leaderLayer)) leaderLayer.addTo(map);
 }
 
-function pointAlong(latlngs, fraction) {
-  if (latlngs.length === 1) return latlngs[0];
-  const dists = [];
-  let total = 0;
-  for (let i = 1; i < latlngs.length; i += 1) {
-    const d = Math.hypot(latlngs[i][0] - latlngs[i - 1][0], latlngs[i][1] - latlngs[i - 1][1]);
-    dists.push(d);
-    total += d;
-  }
-  let target = total * fraction;
-  for (let i = 0; i < dists.length; i += 1) {
-    if (target <= dists[i] || i === dists.length - 1) {
-      const t = dists[i] ? Math.min(1, target / dists[i]) : 0;
-      return [
-        latlngs[i][0] + (latlngs[i + 1][0] - latlngs[i][0]) * t,
-        latlngs[i][1] + (latlngs[i + 1][1] - latlngs[i][1]) * t,
-      ];
+/* Catmull-Rom 平滑曲線取樣，讓日定位折線在動畫中變成自然水下彎弧 */
+function smoothPath(latlngs) {
+  if (latlngs.length <= 2) return latlngs.slice();
+  const out = [];
+  const sub = latlngs.length > 180 ? 2 : latlngs.length > 80 ? 3 : 4;
+  for (let i = 0; i < latlngs.length - 1; i += 1) {
+    const p0 = latlngs[Math.max(0, i - 1)];
+    const p1 = latlngs[i];
+    const p2 = latlngs[i + 1];
+    const p3 = latlngs[Math.min(latlngs.length - 1, i + 2)];
+    for (let s = 0; s < sub; s += 1) {
+      const t = s / sub;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const lat = 0.5 * (
+        (2 * p1[0]) +
+        (-p0[0] + p2[0]) * t +
+        (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+        (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3
+      );
+      const lng = 0.5 * (
+        (2 * p1[1]) +
+        (-p0[1] + p2[1]) * t +
+        (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+        (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3
+      );
+      out.push([lat, lng]);
     }
-    target -= dists[i];
   }
-  return latlngs[latlngs.length - 1];
+  out.push(latlngs[latlngs.length - 1]);
+  return out;
+}
+
+function buildArcTable(pts) {
+  const cum = [0];
+  let total = 0;
+  for (let i = 1; i < pts.length; i += 1) {
+    const dLat = pts[i][0] - pts[i - 1][0];
+    const cosLat = Math.cos(((pts[i][0] + pts[i - 1][0]) * 0.5 * Math.PI) / 180);
+    const dLng = (pts[i][1] - pts[i - 1][1]) * Math.max(0.2, cosLat);
+    total += Math.hypot(dLat, dLng);
+    cum.push(total);
+  }
+  return { pts, cum, total };
+}
+
+function sampleArc(table, fraction) {
+  const { pts, cum, total } = table;
+  if (pts.length === 1 || total === 0) return { point: pts[0], index: 0 };
+  const f = Math.max(0, Math.min(1, fraction));
+  const target = total * f;
+  let lo = 0;
+  let hi = cum.length - 1;
+  while (lo < hi - 1) {
+    const mid = (lo + hi) >> 1;
+    if (cum[mid] <= target) lo = mid;
+    else hi = mid;
+  }
+  const segLen = cum[hi] - cum[lo];
+  const t = segLen > 0 ? (target - cum[lo]) / segLen : 0;
+  return {
+    point: [
+      pts[lo][0] + (pts[hi][0] - pts[lo][0]) * t,
+      pts[lo][1] + (pts[hi][1] - pts[lo][1]) * t,
+    ],
+    index: lo,
+  };
+}
+
+function trailUpTo(table, fraction) {
+  const { pts } = table;
+  if (pts.length <= 1) return pts;
+  const s = sampleArc(table, fraction);
+  const sliced = pts.slice(0, s.index + 1);
+  sliced.push(s.point);
+  return sliced;
+}
+
+/* 等速為主、僅在起游與停靠端做輕微加減速，避免中段突然衝刺 */
+function smoothCruise(t) {
+  const c = Math.max(0, Math.min(1, t));
+  const a = 0.07; // 起游 7% 緩啟動
+  const b = 0.09; // 收尾 9% 緩停靠
+  const v = 1 / (1 - 0.5 * a - 0.5 * b);
+  if (c < a) return (0.5 * v / a) * c * c;
+  if (c <= 1 - b) return 0.5 * v * a + v * (c - a);
+  const r = 1 - c;
+  return 1 - (0.5 * v / b) * r * r;
+}
+
+function lerpAngle(current, target, alpha) {
+  let diff = ((target - current + 540) % 360) - 180;
+  return current + diff * alpha;
+}
+
+function headingDeg(fromLatLng, toLatLng) {
+  const a = map.latLngToContainerPoint(fromLatLng);
+  const b = map.latLngToContainerPoint(toLatLng);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (Math.hypot(dx, dy) < 0.35) return null;
+  // 海龜 SVG 預設頭朝正上方 (0°)，順時針為正
+  return (Math.atan2(dx, -dy) * 180) / Math.PI;
 }
 
 function followCandidate(animations) {
@@ -823,13 +928,23 @@ function followCandidate(animations) {
   return null;
 }
 
-function setFollowHud(on, name) {
+function setFollowHud(on, labelText, isFollowMode = false) {
   const hud = document.querySelector("#follow-hud");
   if (!hud) return;
   hud.classList.toggle("is-on", on);
-  const label = hud.querySelector("span");
-  if (label) label.textContent = on ? `正在跟著 ${name} 游` : "";
-  document.body.dataset.follow = on ? "on" : "off";
+  hud.classList.toggle("is-paused", animState.paused);
+  const label = hud.querySelector(".hud-label");
+  if (label) label.textContent = on ? labelText : "";
+  const speedBtn = hud.querySelector(".hud-speed");
+  if (speedBtn) speedBtn.textContent = `${animState.speed}×`;
+  const pauseBtn = hud.querySelector(".hud-pause");
+  if (pauseBtn) {
+    pauseBtn.setAttribute("aria-label", animState.paused ? "繼續播放" : "暫停播放");
+    pauseBtn.innerHTML = animState.paused
+      ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5 L12.5 8 L5 12.5 Z" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3.5" width="2.8" height="9" rx="1" fill="currentColor"/><rect x="9.2" y="3.5" width="2.8" height="9" rx="1" fill="currentColor"/></svg>';
+  }
+  document.body.dataset.follow = on && isFollowMode ? "on" : "off";
 }
 
 function updateFollowLabel() {
@@ -846,33 +961,107 @@ function updateFollowLabel() {
   }
 }
 
+function mobileFollowOffsetY() {
+  if (window.innerWidth >= 980 || infoCard.hidden) return 0;
+  const cardH = Math.ceil(infoCard.getBoundingClientRect().height) || 112;
+  return Math.round(cardH * 0.56);
+}
 
 function liftFollowView() {
-  if (window.innerWidth >= 980 || infoCard.hidden) return;
-  const cardH = Math.ceil(infoCard.getBoundingClientRect().height) || 112;
-  map.panBy([0, Math.round(cardH * 0.62)], { animate: false });
+  const dy = mobileFollowOffsetY();
+  if (dy > 0) map.panBy([0, dy], { animate: false });
 }
 
 function animateRoutes(animations) {
   stopAnimation();
-  setFollowHud(false);
   if (reduceMotion.matches || !animations.length || !map.hasLayer(routeLayer)) return;
   const token = animToken;
   const follow = followCandidate(animations);
-  const duration = follow ? 7200 : 3600;
+  // 全部海龜 14 秒、跟隨單隻海龜 20 秒，讓路線與游動節奏清晰從容
+  const baseDuration = follow ? 20000 : 14000;
   const overview = { center: map.getCenter(), zoom: map.getZoom() };
   let followZoom = overview.zoom;
-  if (follow) {
-    followZoom = Math.min(8, Math.max(overview.zoom + 0.5, 6));
-    map.setView(follow.latlngs[0], followZoom, { animate: false });
-    setFollowHud(true, follow.ind.name);
-    setFollowFishingHidden(true);
-  }
+  let camLat = null;
+  let camLng = null;
+
+  setStaticRoutesDimmed(true);
+
   const swimmers = [];
-  const paths = [];
+  let followEntry = null;
+
+  animations.forEach(({ ind, latlngs }) => {
+    const smoothed = smoothPath(latlngs);
+    const table = buildArcTable(smoothed);
+    const look = lookOf.get(ind.id);
+    const size = window.innerWidth < 700 ? 32 : 42;
+
+    // 游過後慢慢留下的軌跡（柔和外框 + 主色線）
+    const trailCasing = L.polyline([table.pts[0]], {
+      color: "#ffffff",
+      weight: follow ? 8 : 6.5,
+      opacity: 0.72,
+      lineCap: "round",
+      lineJoin: "round",
+      interactive: false,
+      renderer: svgRenderer,
+    }).addTo(routeLayer);
+    trailCasing._isLiveTrail = true;
+
+    const trailLine = L.polyline([table.pts[0]], {
+      color: look.shellDark,
+      weight: follow ? 4.2 : 3.6,
+      opacity: 0.96,
+      lineCap: "round",
+      lineJoin: "round",
+      interactive: false,
+      renderer: svgRenderer,
+    }).addTo(routeLayer);
+    trailLine._isLiveTrail = true;
+
+    const swimmer = L.marker(table.pts[0], {
+      icon: L.divIcon({
+        className: "turtle-marker is-swimmer",
+        html: `<span class="marker-bubble" style="width:${size}px;height:${size}px;background:${look.bubble}"><span class="swimmer-rot">${turtleArt(look)}</span></span><span class="marker-name">${ind.name}</span>`,
+        iconSize: [Math.max(size, 56), size + 18],
+        iconAnchor: [Math.max(size, 56) / 2, size / 2],
+      }),
+      interactive: true,
+      keyboard: false,
+      zIndexOffset: 520,
+      title: `${ind.name} 的資料`,
+      alt: `${ind.name} 的資料`,
+    }).addTo(routeLayer);
+    swimmer._isSwimmer = true;
+    swimmer.on("click", () => selectTurtle(ind.id, { scroll: true }));
+
+    const initAhead = sampleArc(table, Math.min(1, 0.03)).point;
+    const initAngle = headingDeg(table.pts[0], initAhead) ?? 0;
+    const entry = {
+      ind,
+      swimmer,
+      table,
+      trailCasing,
+      trailLine,
+      angle: initAngle,
+      phase: Math.random() * Math.PI * 2,
+    };
+    swimmers.push(entry);
+    if (follow && follow.ind.id === ind.id) followEntry = entry;
+  });
+
   let diver = null;
-  if (follow) {
-    diver = L.marker(follow.latlngs[0], {
+  let diverPos = null;
+  if (followEntry) {
+    followZoom = Math.min(8, Math.max(overview.zoom + 0.5, 6));
+    const startPt = followEntry.table.pts[0];
+    camLat = startPt[0];
+    camLng = startPt[1];
+    map.setView([camLat, camLng], followZoom, { animate: false });
+    liftFollowView();
+    setFollowHud(true, `正在跟著 ${followEntry.ind.name} 游`, true);
+    setFollowFishingHidden(true);
+
+    diver = L.marker(startPt, {
       icon: L.divIcon({
         className: "follow-diver",
         html: '<svg viewBox="0 0 220 340" aria-hidden="true"><use href="#diver-shape"></use></svg><span>你</span>',
@@ -884,82 +1073,176 @@ function animateRoutes(animations) {
       zIndexOffset: 400,
     }).addTo(routeLayer);
     diver._isFollowDiver = true;
+    diverPos = [startPt[0], startPt[1]];
+  } else {
+    const count = swimmers.length;
+    setFollowHud(true, count === 1 ? `正在重播 ${swimmers[0].ind.name} 路線` : `正在重播 ${count} 隻海龜路線`, false);
   }
-  const placeDiver = (fraction) => {
-    if (!diver) return;
-    const here = pointAlong(follow.latlngs, fraction);
-    const prev = pointAlong(follow.latlngs, Math.max(0, fraction - 0.035));
+
+  const placeDiverSmooth = (fraction, dtSec) => {
+    if (!diver || !followEntry) return;
+    const here = sampleArc(followEntry.table, fraction).point;
+    const prev = sampleArc(followEntry.table, Math.max(0, fraction - 0.028)).point;
     const a = map.latLngToContainerPoint(here);
     const b = map.latLngToContainerPoint(prev);
     let dx = b.x - a.x;
     let dy = b.y - a.y;
     let dist = Math.hypot(dx, dy);
     if (dist < 1) { dx = -0.4; dy = 1; dist = Math.hypot(dx, dy); }
-    const gap = window.innerWidth < 700 ? 62 : 78;
-    diver.setLatLng(map.containerPointToLatLng([a.x + (dx / dist) * gap, a.y + (dy / dist) * gap]));
+    const gap = window.innerWidth < 700 ? 60 : 76;
+    const targetLL = map.containerPointToLatLng([a.x + (dx / dist) * gap, a.y + (dy / dist) * gap]);
+    const damp = 1 - Math.exp(-5.5 * dtSec);
+    diverPos[0] += (targetLL.lat - diverPos[0]) * damp;
+    diverPos[1] += (targetLL.lng - diverPos[1]) * damp;
+    diver.setLatLng(diverPos);
   };
-  animations.forEach(({ ind, line, latlngs }) => {
-    const el = line.getElement && line.getElement();
-    if (el && el.getTotalLength) {
-      const len = el.getTotalLength();
-      el.style.transition = "none";
-      el.style.strokeDasharray = `${len} ${len}`;
-      el.style.strokeDashoffset = `${len}`;
-      paths.push({ el, len });
-    }
-    const look = lookOf.get(ind.id);
-    const size = window.innerWidth < 700 ? 30 : 40;
-    const swimmer = L.marker(latlngs[0], {
-      icon: L.divIcon({
-        className: "turtle-marker is-swimmer",
-        html: `<span class="marker-bubble" style="width:${size}px;height:${size}px;background:${look.bubble}">${turtleArt(look)}</span><span class="marker-name">${ind.name}</span>`,
-        iconSize: [Math.max(size, 56), size + 18],
-        iconAnchor: [Math.max(size, 56) / 2, size / 2],
-      }),
-      interactive: true,
-      keyboard: false,
-      zIndexOffset: 500,
-      title: `${ind.name} 的資料`,
-      alt: `${ind.name} 的資料`,
-    }).addTo(routeLayer);
-    swimmer._isSwimmer = true;
-    swimmer.on("click", () => selectTurtle(ind.id, { scroll: true }));
-    swimmers.push({ swimmer, latlngs });
-  });
-  const start = performance.now();
+
+  let elapsedMs = 0;
+  let lastTs = performance.now();
+  const hudFill = document.querySelector("#follow-hud .hud-progress-fill");
+
+  const runSettle = () => {
+    const settleStart = performance.now();
+    const settleDur = 550;
+    const startAngles = swimmers.map((s) => s.angle);
+    setStationaryMarkersHidden(false);
+    // 先把靜態標記淡入、游動中海龜平滑轉正並淡出，避免結束時突然閃跳
+    turtleMarkers.forEach((item) => {
+      const el = item.marker.getElement();
+      if (el) el.style.opacity = "0";
+    });
+    const settleStep = (now) => {
+      if (token !== animToken) return;
+      const p = Math.min(1, (now - settleStart) / settleDur);
+      const ease = 1 - (1 - p) ** 3;
+      swimmers.forEach((entry, idx) => {
+        const el = entry.swimmer.getElement();
+        if (el) {
+          el.style.opacity = String(1 - ease);
+          const rot = el.querySelector(".swimmer-rot");
+          if (rot) {
+            const ang = lerpAngle(startAngles[idx], 0, ease);
+            rot.style.transform = `rotate(${ang.toFixed(1)}deg)`;
+          }
+        }
+        entry.trailLine.setStyle({ opacity: 0.96 * (1 - ease) });
+        entry.trailCasing.setStyle({ opacity: 0.72 * (1 - ease) });
+      });
+      turtleMarkers.forEach((item) => {
+        const el = item.marker.getElement();
+        if (el) el.style.opacity = String(ease);
+      });
+      routeLayer.eachLayer((layer) => {
+        if (layer._isStaticRoute && layer.setStyle) {
+          const fromOp = layer._baseOpacity < 0.85 ? 0.12 : 0.16;
+          layer.setStyle({ opacity: fromOp + (layer._baseOpacity - fromOp) * ease });
+        }
+      });
+      if (diver) {
+        const dEl = diver.getElement();
+        if (dEl) dEl.style.opacity = String(1 - ease);
+      }
+      if (p < 1) {
+        animFrame = requestAnimationFrame(settleStep);
+      } else {
+        swimmers.forEach((entry) => {
+          routeLayer.removeLayer(entry.swimmer);
+          routeLayer.removeLayer(entry.trailLine);
+          routeLayer.removeLayer(entry.trailCasing);
+        });
+        if (diver) routeLayer.removeLayer(diver);
+        turtleMarkers.forEach((item) => {
+          const el = item.marker.getElement();
+          if (el) el.style.opacity = "";
+        });
+        setStaticRoutesDimmed(false);
+        setStationaryMarkersHidden(false);
+        if (routesToggle.checked && !map.hasLayer(leaderLayer)) leaderLayer.addTo(map);
+        spreadMarkers();
+        animFrame = null;
+        document.body.dataset.animation = "done";
+        setFollowHud(false, "", false);
+        setFollowFishingHidden(false);
+        if (followEntry) {
+          spreadMarkers();
+        }
+      }
+    };
+    animFrame = requestAnimationFrame(settleStep);
+  };
+
   const step = (now) => {
     if (token !== animToken) return;
-    const t = Math.min(1, (now - start) / duration);
-    const eased = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
-    paths.forEach(({ el, len }) => { el.style.strokeDashoffset = `${len * (1 - eased)}`; });
-    swimmers.forEach(({ swimmer, latlngs }) => swimmer.setLatLng(pointAlong(latlngs, eased)));
-    if (follow) {
-      const here = pointAlong(follow.latlngs, eased);
-      map.setView(here, followZoom, { animate: false });
-      liftFollowView();
-      placeDiver(eased);
+    const rawDt = Math.min(80, Math.max(0, now - lastTs));
+    lastTs = now;
+    if (!animState.paused) {
+      elapsedMs += rawDt * animState.speed;
     }
+    const dtSec = (animState.paused ? 0 : rawDt) / 1000;
+    const t = Math.min(1, elapsedMs / baseDuration);
+    animState.progress = t;
+    const eased = smoothCruise(t);
+    if (hudFill) hudFill.style.width = `${(t * 100).toFixed(1)}%`;
+
+    // 先更新跟隨鏡頭（平滑阻尼），再算螢幕座標的朝向角
+    if (followEntry && dtSec > 0) {
+      const targetPt = sampleArc(followEntry.table, eased).point;
+      const lookAhead = sampleArc(followEntry.table, Math.min(1, eased + 0.018)).point;
+      const aimLat = targetPt[0] * 0.78 + lookAhead[0] * 0.22;
+      const aimLng = targetPt[1] * 0.78 + lookAhead[1] * 0.22;
+      const camAlpha = 1 - Math.exp(-4.2 * dtSec);
+      camLat += (aimLat - camLat) * camAlpha;
+      camLng += (aimLng - camLng) * camAlpha;
+      const dy = mobileFollowOffsetY();
+      if (dy > 0) {
+        const pt = map.project([camLat, camLng], followZoom);
+        const shifted = map.unproject([pt.x, pt.y + dy], followZoom);
+        map.setView(shifted, followZoom, { animate: false });
+      } else {
+        map.setView([camLat, camLng], followZoom, { animate: false });
+      }
+    }
+
+    swimmers.forEach((entry) => {
+      const here = sampleArc(entry.table, eased).point;
+      const ahead = sampleArc(entry.table, Math.min(1, eased + 0.016)).point;
+      const behind = sampleArc(entry.table, Math.max(0, eased - 0.012)).point;
+      entry.swimmer.setLatLng(here);
+      const trailPts = trailUpTo(entry.table, eased);
+      entry.trailCasing.setLatLngs(trailPts);
+      entry.trailLine.setLatLngs(trailPts);
+
+      const desired = headingDeg(behind, ahead);
+      if (desired !== null && dtSec > 0) {
+        const turnAlpha = 1 - Math.exp(-6.5 * dtSec);
+        entry.angle = lerpAngle(entry.angle, desired, turnAlpha);
+      }
+      entry.phase += dtSec * 3.1;
+      const el = entry.swimmer.getElement();
+      if (el) {
+        const rot = el.querySelector(".swimmer-rot");
+        if (rot) {
+          // 輕微划水起伏與自然游向旋轉（蝴蝶結與頭在同一個 SVG 內，完全貼合不脫落）
+          const glideScale = 1 + Math.sin(entry.phase) * 0.025;
+          const sway = Math.sin(entry.phase * 0.5) * 2.2;
+          rot.style.transform = `rotate(${(entry.angle + sway).toFixed(1)}deg) scale(${glideScale.toFixed(3)})`;
+        }
+      }
+    });
+
+    if (followEntry) {
+      placeDiverSmooth(eased, dtSec);
+    }
+
     if (t < 1) {
       animFrame = requestAnimationFrame(step);
     } else {
-      paths.forEach(({ el }) => { el.style.strokeDasharray = ""; el.style.strokeDashoffset = ""; });
-      swimmers.forEach(({ swimmer }) => routeLayer.removeLayer(swimmer));
-      if (diver) routeLayer.removeLayer(diver);
-      setStationaryMarkersHidden(false);
-      animFrame = null;
-      document.body.dataset.animation = "done";
-      if (follow) {
-        const end = pointAlong(follow.latlngs, 1);
-        map.setView(end, followZoom, { animate: false });
-        liftFollowView();
-        spreadMarkers();
-        setFollowHud(false);
-        setFollowFishingHidden(false);
-      }
+      runSettle();
     }
   };
-  // 游動中的海龜會暫時取代停在旁邊的圖示，避免同一隻看起來像兩隻。
+
   setStationaryMarkersHidden(true);
+  leaderLayer.remove();
   document.body.dataset.animation = "running";
   animFrame = requestAnimationFrame(step);
 }
@@ -989,8 +1272,11 @@ function render({ fit = true, animate = true } = {}) {
   fishingScope = fishingInfo.available ? fishingInfo.scope : "";
   fishingAvailable = !!fishingInfo.available;
 
-  updateFriendCards(new Set(shown.map((s) => s.ind.id)));
-  updateInfoCard(new Set(shown.map((s) => s.ind.id)));
+  const shownIds = new Set(shown.map((s) => s.ind.id));
+  updateFriendCards(shownIds);
+  updateTurtleDockAvailability(shownIds);
+  updateEmptyState(shown);
+  updateInfoCard(shownIds);
   updateFollowLabel();
 
   syncFishingControl();
@@ -1139,56 +1425,286 @@ function updateInfoCard(shownIds) {
     : `${periodLabel()}無 ${ind.name} 紀錄（追蹤期間 ${ind.start} 至 ${ind.end}）。`;
 }
 
-/* ---------- 控制項 ---------- */
-function buildMonthButtons() {
-  const box = document.querySelector("#month-buttons");
-  box.innerHTML = "";
-  const mk = (value, label, disabled = false) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "pill plain";
-    b.dataset.period = value;
-    b.textContent = label;
-    b.disabled = disabled;
-    b.setAttribute("aria-pressed", String(state.period === value));
-    b.addEventListener("click", () => {
-      state.period = value;
-      syncPressed();
-      render();
-    });
-    box.appendChild(b);
-  };
-  mk("all", state.year === "all" ? "所有月份" : "整年");
+/* ---------- 無資料引導卡 ---------- */
+function turtleYears(ind) {
+  const ys = new Set();
+  ind.days.forEach((d) => ys.add(d[0].slice(0, 4)));
+  return [...ys].sort();
+}
+
+function updateEmptyState(shown) {
+  const box = document.querySelector("#empty-state");
+  if (!box) return;
+  if (shown.length > 0) {
+    box.hidden = true;
+    return;
+  }
+  const avatarEl = document.querySelector("#empty-avatar");
+  const titleEl = document.querySelector("#empty-title");
+  const descEl = document.querySelector("#empty-desc");
+  const jumpBtn = document.querySelector("#empty-jump-btn");
+  const allBtn = document.querySelector("#empty-all-btn");
+
+  if (state.turtle !== "all" && tracks) {
+    const ind = tracks.individuals.find((i) => i.id === state.turtle);
+    if (ind) {
+      const look = lookOf.get(ind.id);
+      const yrs = turtleYears(ind);
+      avatarEl.innerHTML = turtleArt(look);
+      avatarEl.style.background = look.bubble;
+      avatarEl.hidden = false;
+      titleEl.textContent = `${ind.name} 在${periodLabel()}沒有定位紀錄`;
+      descEl.textContent = `牠的追蹤期間是 ${ind.start} 至 ${ind.end}（有紀錄年份：${yrs.join("、")}）。`;
+      jumpBtn.textContent = yrs.length === 1 ? `看 ${ind.name} 的 ${yrs[0]} 年路線` : `看 ${ind.name} 全部年份路線`;
+      jumpBtn.dataset.targetYear = yrs.length === 1 ? yrs[0] : "all";
+      jumpBtn.hidden = false;
+      allBtn.hidden = false;
+    }
+  } else {
+    avatarEl.hidden = true;
+    titleEl.textContent = `${periodLabel()}沒有海龜定位紀錄`;
+    descEl.textContent = "可以點選有資料的月份，或切換回整年瀏覽完整路線。";
+    jumpBtn.textContent = "回到整年";
+    jumpBtn.dataset.targetYear = state.year;
+    jumpBtn.hidden = false;
+    allBtn.hidden = true;
+  }
+  box.hidden = false;
+}
+
+/* ---------- 控制項：滑動年份分段、可拖曳月份時間軸、底部海龜頭像列 ---------- */
+let hintTimer = null;
+function hideTimelineHint() {
+  clearTimeout(hintTimer);
+  const el = document.querySelector("#timeline-hint");
+  if (el) el.hidden = true;
+}
+function showTimelineHint(msg) {
+  const el = document.querySelector("#timeline-hint");
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => { el.hidden = true; }, 3200);
+}
+
+function positionYearThumb() {
+  const thumb = document.querySelector("#year-thumb");
+  const active = document.querySelector('.year-btn[aria-pressed="true"]');
+  if (!thumb || !active) return;
+  thumb.style.width = `${active.offsetWidth}px`;
+  thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+}
+
+function activeMonthsForYear() {
   const monthsWithData = new Set();
+  if (!tracks) return monthsWithData;
   tracks.individuals.forEach((ind) => ind.days.forEach((d) => {
     if (state.year === "all" || d[0].startsWith(state.year)) monthsWithData.add(monthOf(d[0]));
   }));
-  SEASONS.forEach((season) => mk(season.key, season.label, !season.months.some((m) => monthsWithData.has(m))));
-  for (let m = 1; m <= 12; m += 1) mk(`m${String(m).padStart(2, "0")}`, `${m} 月`, !monthsWithData.has(m));
+  return monthsWithData;
+}
+
+function syncTimelineFill() {
+  const fill = document.querySelector("#tl-rail-fill");
+  const ticks = [...document.querySelectorAll("#month-ticks .tl-tick")];
+  if (!fill || !ticks.length) return;
+  const activeMonths = periodMonths();
+  ticks.forEach((t) => {
+    const m = Number(t.dataset.month);
+    const isHit = activeMonths ? activeMonths.includes(m) : false;
+    t.classList.toggle("is-selected", isHit);
+    t.setAttribute("aria-pressed", String(state.period === `m${String(m).padStart(2, "0")}`));
+  });
+  if (!activeMonths || !activeMonths.length) {
+    fill.style.opacity = "0";
+    return;
+  }
+  const sorted = [...activeMonths].sort((a, b) => a - b);
+  // 冬季 12–2 月跨年，用點亮三個刻度表現而不拉滿整條軌
+  if (state.period === "winter") {
+    fill.style.opacity = "0";
+    return;
+  }
+  const firstPct = ((sorted[0] - 1) / 11) * 100;
+  const lastPct = ((sorted[sorted.length - 1] - 1) / 11) * 100;
+  fill.style.opacity = "1";
+  fill.style.left = `${firstPct}%`;
+  fill.style.width = `${Math.max(0, lastPct - firstPct)}%`;
+}
+
+function buildMonthButtons() {
+  const ticksBox = document.querySelector("#month-ticks");
+  const seasonsBox = document.querySelector("#season-buttons");
+  const allBtn = document.querySelector("#month-all-btn");
+  if (!ticksBox || !seasonsBox) return;
+
+  const monthsWithData = activeMonthsForYear();
+  const availList = [...monthsWithData].sort((a, b) => a - b);
+
+  if (allBtn) {
+    allBtn.textContent = state.year === "all" ? "全部" : "整年";
+    allBtn.setAttribute("aria-pressed", String(state.period === "all"));
+    allBtn.onclick = () => {
+      hideTimelineHint();
+      state.period = "all";
+      syncPressed();
+      render();
+    };
+  }
+
+  ticksBox.innerHTML = "";
+  for (let m = 1; m <= 12; m += 1) {
+    const key = `m${String(m).padStart(2, "0")}`;
+    const hasData = monthsWithData.has(m);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tl-tick" + (hasData ? "" : " is-empty");
+    btn.dataset.month = String(m);
+    btn.dataset.period = key;
+    btn.setAttribute("aria-label", hasData ? `${m} 月` : `${m} 月（此年無紀錄）`);
+    btn.setAttribute("aria-disabled", String(!hasData));
+    btn.innerHTML = `<span class="tl-dot" aria-hidden="true"></span><span class="tl-num">${m}</span>`;
+    btn.addEventListener("click", () => {
+      if (!hasData) {
+        const yText = state.year === "all" ? "目前範圍" : `${state.year} 年`;
+        const hint = availList.length
+          ? `${yText} ${m} 月無定位紀錄（有資料的月份：${availList.map((n) => `${n}月`).join("、")}）`
+          : `${yText} ${m} 月無定位紀錄`;
+        showTimelineHint(hint);
+        return;
+      }
+      hideTimelineHint();
+      state.period = state.period === key ? "all" : key;
+      syncPressed();
+      render();
+    });
+    ticksBox.appendChild(btn);
+  }
+
+  seasonsBox.innerHTML = "";
+  const shortNames = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
+  SEASONS.forEach((season) => {
+    const hasData = season.months.some((m) => monthsWithData.has(m));
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tl-season" + (hasData ? "" : " is-empty");
+    b.dataset.period = season.key;
+    b.textContent = shortNames[season.key] || season.label;
+    b.title = hasData ? season.label : `${season.label}（無紀錄）`;
+    b.setAttribute("aria-label", season.label);
+    b.setAttribute("aria-pressed", String(state.period === season.key));
+    b.setAttribute("aria-disabled", String(!hasData));
+    b.addEventListener("click", () => {
+      if (!hasData) {
+        const yText = state.year === "all" ? "目前範圍" : `${state.year} 年`;
+        showTimelineHint(`${yText} ${season.label} 無定位紀錄`);
+        return;
+      }
+      hideTimelineHint();
+      state.period = state.period === season.key ? "all" : season.key;
+      syncPressed();
+      render();
+    });
+    seasonsBox.appendChild(b);
+  });
+
+  syncTimelineFill();
+}
+
+/* 月份時間軸支援滑鼠／手指左右拖曳即時切換月份 */
+function setupTimelineDrag() {
+  const track = document.querySelector("#month-track");
+  if (!track) return;
+  let dragging = false;
+  let moved = false;
+  let startX = 0;
+
+  const monthFromClientX = (clientX) => {
+    const rect = track.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    return Math.min(12, Math.max(1, Math.round(ratio * 11) + 1));
+  };
+
+  const applyDragMonth = (m) => {
+    const monthsWithData = activeMonthsForYear();
+    if (!monthsWithData.has(m)) return;
+    const key = `m${String(m).padStart(2, "0")}`;
+    if (state.period !== key) {
+      state.period = key;
+      syncPressed();
+      render({ fit: false, animate: false });
+    }
+  };
+
+  track.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    dragging = true;
+    moved = false;
+    startX = e.clientX;
+    track.classList.add("is-dragging");
+    track.setPointerCapture?.(e.pointerId);
+  });
+
+  track.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    if (Math.abs(e.clientX - startX) > 6) moved = true;
+    if (moved) applyDragMonth(monthFromClientX(e.clientX));
+  });
+
+  const endDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    track.classList.remove("is-dragging");
+    if (moved) {
+      e.preventDefault();
+      render({ fit: true, animate: false });
+    }
+  };
+  track.addEventListener("pointerup", endDrag);
+  track.addEventListener("pointercancel", endDrag);
 }
 
 function buildTurtleButtons() {
   const box = document.querySelector("#turtle-buttons");
+  if (!box) return;
   box.innerHTML = "";
   const all = document.createElement("button");
   all.type = "button";
-  all.className = "pill plain";
+  all.className = "dock-avatar-btn dock-avatar-all";
   all.dataset.turtle = "all";
-  all.textContent = "全部海龜";
   all.setAttribute("aria-pressed", String(state.turtle === "all"));
+  all.innerHTML = `<span class="dock-avatar-ring dock-all-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="2.6" fill="currentColor"/><circle cx="16" cy="8" r="2.6" fill="currentColor"/><circle cx="8" cy="16" r="2.6" fill="currentColor"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/></svg></span><span class="dock-avatar-name">全部</span>`;
   all.addEventListener("click", () => selectTurtle("all"));
   box.appendChild(all);
+
   tracks.individuals.forEach((ind) => {
     const look = lookOf.get(ind.id);
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "pill";
+    b.className = "dock-avatar-btn";
     b.dataset.turtle = ind.id;
-    b.innerHTML = `<span class="pill-avatar" style="background:${look.bubble}">${turtleArt(look)}</span>`;
-    b.append(ind.name);
+    b.title = `${ind.name}（${ind.release_area}）`;
     b.setAttribute("aria-pressed", String(state.turtle === ind.id));
+    b.innerHTML = `<span class="dock-avatar-ring" style="--turtle-bg:${look.bubble}">${turtleArt(look)}</span><span class="dock-avatar-name">${ind.name}</span>`;
     b.addEventListener("click", () => selectTurtle(ind.id));
     box.appendChild(b);
+  });
+}
+
+function updateTurtleDockAvailability(shownIds) {
+  if (!tracks) return;
+  // 計算當前年份／月份下所有有資料的海龜（不受單選狀態遮蔽）
+  const activeInPeriod = new Set();
+  tracks.individuals.forEach((ind) => {
+    if (segmentsFor(ind).length) activeInPeriod.add(ind.id);
+  });
+  document.querySelectorAll("#turtle-buttons .dock-avatar-btn[data-turtle]").forEach((btn) => {
+    const id = btn.dataset.turtle;
+    if (id === "all") return;
+    const has = activeInPeriod.has(id);
+    btn.classList.toggle("is-away", !has);
+    btn.title = has ? btn.dataset.turtle.split("_")[0] : `${btn.querySelector(".dock-avatar-name")?.textContent || id}：這段期間無定位紀錄`;
   });
 }
 
@@ -1248,13 +1764,22 @@ function selectTurtle(id, { scroll = false } = {}) {
 
 function syncPressed() {
   document.querySelectorAll(".year-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.year === state.year)));
-  document.querySelectorAll("#month-buttons .pill").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.period === state.period)));
-  document.querySelectorAll("#turtle-buttons .pill").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.turtle === state.turtle)));
+  requestAnimationFrame(positionYearThumb);
+  const allMonthBtn = document.querySelector("#month-all-btn");
+  if (allMonthBtn) allMonthBtn.setAttribute("aria-pressed", String(state.period === "all"));
+  document.querySelectorAll("#season-buttons .tl-season").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.period === state.period)));
+  syncTimelineFill();
+  document.querySelectorAll("#turtle-buttons .dock-avatar-btn").forEach((b) => {
+    const active = b.dataset.turtle === state.turtle;
+    b.setAttribute("aria-pressed", String(active));
+    if (active) b.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "center" });
+  });
 }
 
 function setupYearButtons() {
   document.querySelectorAll(".year-btn").forEach((b) => {
     b.addEventListener("click", () => {
+      hideTimelineHint();
       state.year = b.dataset.year;
       state.period = "all";
       buildMonthButtons();
@@ -1262,6 +1787,8 @@ function setupYearButtons() {
       render();
     });
   });
+  setupTimelineDrag();
+  requestAnimationFrame(positionYearThumb);
 }
 
 function formatPValue(value) {
@@ -1415,24 +1942,97 @@ document.querySelector("#replay-btn").addEventListener("click", () => animateRou
 document.querySelector("#info-close").addEventListener("click", () => selectTurtle("all"));
 document.querySelector("#info-all").addEventListener("click", () => selectTurtle("all"));
 
-const layerControls = document.querySelector(".layer-controls");
-const controlCard = document.querySelector(".control-card");
-if (layerControls && controlCard) controlCard.appendChild(layerControls);
-
 const oceanFx = document.querySelector(".ocean-fx");
 if (oceanFx) document.querySelector("#map").appendChild(oceanFx);
+
+const turtleDock = document.querySelector("#turtle-dock");
+if (turtleDock) {
+  document.querySelector("#map").appendChild(turtleDock);
+  L.DomEvent.disableClickPropagation(turtleDock);
+  L.DomEvent.disableScrollPropagation(turtleDock);
+}
+
+const emptyStateEl = document.querySelector("#empty-state");
+if (emptyStateEl) {
+  document.querySelector("#map").appendChild(emptyStateEl);
+  L.DomEvent.disableClickPropagation(emptyStateEl);
+}
+
+document.querySelector("#empty-jump-btn")?.addEventListener("click", (e) => {
+  const targetYear = e.currentTarget.dataset.targetYear || "all";
+  state.year = targetYear;
+  state.period = "all";
+  buildMonthButtons();
+  syncPressed();
+  render();
+});
+
+document.querySelector("#empty-all-btn")?.addEventListener("click", () => {
+  selectTurtle("all");
+});
+
 const followHud = document.createElement("div");
 followHud.id = "follow-hud";
 followHud.className = "follow-hud";
-followHud.setAttribute("aria-hidden", "true");
-followHud.innerHTML = "<i></i><span></span>";
+followHud.innerHTML = `
+  <span class="hud-dot" aria-hidden="true"></span>
+  <span class="hud-label"></span>
+  <span class="hud-progress" aria-hidden="true"><span class="hud-progress-fill"></span></span>
+  <button type="button" class="hud-ctrl hud-pause" aria-label="暫停播放" title="暫停／繼續"></button>
+  <button type="button" class="hud-ctrl hud-speed" aria-label="切換播放速度" title="切換速度">1×</button>
+`;
 document.querySelector("#map").appendChild(followHud);
+L.DomEvent.disableClickPropagation(followHud);
+
+followHud.querySelector(".hud-pause")?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  animState.paused = !animState.paused;
+  const label = followHud.querySelector(".hud-label")?.textContent || "";
+  setFollowHud(true, label, document.body.dataset.follow === "on");
+});
+
+followHud.querySelector(".hud-speed")?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const speeds = [0.5, 1, 1.5];
+  const next = speeds[(speeds.indexOf(animState.speed) + 1) % speeds.length];
+  animState.speed = next;
+  e.currentTarget.textContent = `${next}×`;
+});
+
+/* ---------- 說明氣泡 ---------- */
+const helpBtn = document.querySelector("#help-toggle");
+const helpPop = document.querySelector("#help-pop");
+function closeHelp() {
+  if (helpBtn && helpPop) {
+    helpPop.hidden = true;
+    helpBtn.setAttribute("aria-expanded", "false");
+  }
+}
+if (helpBtn && helpPop) {
+  L.DomEvent.disableClickPropagation(helpPop);
+  helpBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = helpPop.hidden;
+    helpPop.hidden = !open;
+    helpBtn.setAttribute("aria-expanded", String(open));
+  });
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#help-pop") && !e.target.closest("#help-toggle")) closeHelp();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeHelp();
+});
 
 loadData();
 
 const resizeObserver = new ResizeObserver(() => {
   map.invalidateSize({ animate: false });
   spreadMarkers();
+  positionYearThumb();
 });
 resizeObserver.observe(document.querySelector("#map"));
-window.addEventListener("resize", () => placeInfoCard());
+window.addEventListener("resize", () => {
+  placeInfoCard();
+  positionYearThumb();
+});
