@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=22">
+    <link rel="stylesheet" href="./style.css?v=24">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -251,7 +251,7 @@
             <label class="switch-item" for="toggle-exposure">
               <input id="toggle-exposure" type="checkbox" checked>
               <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-              <span class="switch-label">高密度航段</span>
+              <span class="switch-label">漁船很多的路段</span>
             </label>
             <label class="switch-item" for="toggle-fishing">
               <input id="toggle-fishing" type="checkbox" checked>
@@ -290,8 +290,8 @@
           <ul class="help-list">
             <li><b>年份</b>：點選上方年份分段，只看那一年的路線；「全部」為 2015–2019 年。</li>
             <li><b>月份時間軸</b>：點一下或左右拖曳 1–12 月刻度，也能點右側「春／夏／秋／冬」快速切換。較淡的月份代表那年無定位紀錄。</li>
-            <li><b>海龜頭像列</b>：點地圖下方任一隻海龜頭像，或直接點地圖上的海龜，只看牠的路線並打開資料卡。</li>
-            <li><b>圖層開關</b>：可分別開關彩色海龜路線、高密度暴露航段與 2017–2018 年的漁船作業區。</li>
+            <li><b>海龜頭像列</b>：點地圖下方的海龜頭像，或直接點地圖上的海龜，只看牠的路線並打開資料卡。再點一次可回到全部海龜。</li>
+            <li><b>圖層開關</b>：可分別開關海龜路線、經過漁船很多海域的路段，以及 2017–2018 年的漁船作業區。</li>
             <li><b>重播動畫</b>：按播放圖示讓海龜沿路線慢慢游一次；播映時可暫停或調速。</li>
           </ul>
         </div>
@@ -362,17 +362,17 @@
                   <span>少</span>
                   <span>多（<b id="legend-max">0</b> 小時）</span>
                 </div>
-                <span class="legend-fine">顏色＝累計作業小時，不是船的數量</span>
+                <span class="legend-fine">顏色＝累計作業小時，不是船的數量；小船只是裝飾</span>
               </div>
               <div class="legend-block legend-route">
                 <span class="legend-turtle" id="legend-turtle" aria-hidden="true"></span>
-                <span>彩色線＝每隻海龜的路線<br>點海龜圖示可看牠的資料<span class="legend-offset" id="legend-offset" hidden><br>圖示重疊時會稍微移開，虛線連回真正的最後位置</span></span>
+                <span>彩色線＝每隻海龜游過的路<br>點海龜圖示可看牠的資料<span class="legend-offset" id="legend-offset" hidden><br>海龜圖示被移到旁邊時，虛線連回真正位置</span></span>
               </div>
               <div class="legend-block legend-exposure" id="legend-exposure">
-                <strong class="legend-title">高密度漁船暴露航段</strong>
-                <span class="legend-exp-item"><i class="legend-line legend-line-aligned" aria-hidden="true"></i>紅粗線／紅點＝同月前 25%（≥ 30.4h／格·月）</span>
-                <span class="legend-exp-item"><i class="legend-line legend-line-ref" aria-hidden="true"></i>橘虛線＝非同期參考（≥ 153.7h／格）</span>
-                <span class="legend-exp-depth"><i class="legend-dots" aria-hidden="true"><b></b><b></b></i>紅點顏色越深 = 該段路徑經過的漁船作業密度越高</span>
+                <strong class="legend-title">經過漁船很多海域的路段</strong>
+                <span class="legend-exp-item"><i class="legend-line legend-line-aligned" aria-hidden="true"></i>紅點＝2017–2018 年，海龜在同一個月份游到漁船最忙的前 25% 海域</span>
+                <span class="legend-exp-item"><i class="legend-line legend-line-ref" aria-hidden="true"></i>橘虛線＝其他年份沒有當年漁船資料，只用 2017–2018 年熱區比對位置</span>
+                <span class="legend-exp-depth"><i class="legend-dots" aria-hidden="true"><b></b><b></b></i>紅點越深＝經過的漁船工作時間越長</span>
               </div>
             </div>
 
@@ -408,13 +408,13 @@
               </div>
             </div>
             <div class="info-exposure" id="info-exposure">
-              <p class="info-exp-title">漁船高密度暴露（探索指標）</p>
+              <p class="info-exp-title">經過漁船很多海域的情形</p>
               <dl class="info-exp-list">
-                <div class="info-exp-new"><dt id="info-exp-hits-label">高密度網格命中次數</dt><dd id="info-exp-hits">—</dd></div>
-                <div class="info-exp-new"><dt id="info-exp-ratio-label">暴露比例</dt><dd id="info-exp-ratio">—</dd></div>
-                <div class="info-exp-new info-exp-stack"><dt>連續高暴露航段</dt><dd id="info-exp-runs">—</dd></div>
-                <div><dt>同月所在網格作業時數（不重複）</dt><dd id="info-exp-aligned-hours">—</dd></div>
-                <div><dt>跨年參考高密度天數（非同期）</dt><dd id="info-exp-ref-days">—</dd></div>
+                <div class="info-exp-new"><dt id="info-exp-hits-label">漁船很多海域的天數</dt><dd id="info-exp-hits">—</dd></div>
+                <div class="info-exp-new"><dt id="info-exp-ratio-label">占追蹤天數的比例</dt><dd id="info-exp-ratio">—</dd></div>
+                <div class="info-exp-new info-exp-stack"><dt>連續待在漁船很多海域</dt><dd id="info-exp-runs">—</dd></div>
+                <div><dt>經過海域的漁船工作時數</dt><dd id="info-exp-aligned-hours">—</dd></div>
+                <div><dt>其他年份比對的天數</dt><dd id="info-exp-ref-days">—</dd></div>
               </dl>
               <p class="info-exp-note" id="info-exp-note"></p>
             </div>
@@ -441,50 +441,47 @@
       <section class="friend-card" id="friends" aria-labelledby="friend-title">
         <div class="section-head">
           <h2 id="friend-title">12 位海龜朋友</h2>
-          <p>點一隻海龜，就會打開牠的資料卡並只留下牠的路線與高密度航段。卡片標籤顯示 2017–2018 同月暴露或跨年空間參考天數。</p>
+          <p>點一隻海龜，會打開牠的資料，地圖只留下牠的路線。標籤是牠經過漁船很多海域的天數。</p>
         </div>
         <div class="friend-grid" id="friend-grid"></div>
       </section>
 
       <section class="story-grid">
         <article class="story-card" aria-labelledby="finding-title">
-          <p class="section-kicker">探索性暴露分析 · 12 隻海龜歷史航段</p>
-          <h2 id="finding-title">哪些海龜的歷史航段，曾經過漁船高密度作業區？</h2>
+          <p class="section-kicker">初步觀察 · 12 隻海龜的歷史路線</p>
+          <h2 id="finding-title">哪些海龜的歷史航段，曾經過漁船很多的海域？</h2>
           <p class="finding-plain">
-            我們用 12 隻日本蠵龜 2015–2019 年的歷史路徑，疊上 2017–2018 年漁船作業熱區，標出它們曾經經過漁船活動相對密集的航段。
-            <strong>整體空間相關性不高，但仍有部分海龜在特定時期進入較高密度區域。</strong>
-            以下列出暴露程度相對較高的個體與航段。
+            我們把 12 隻日本蠵龜 2015–2019 年游過的路，和 2017–2018 年漁船常出現的地方疊在一起，找出海龜經過漁船較多海域的路段。
+            <strong>整體來說，海龜和漁船常去的地方不太一樣，但仍有幾隻海龜在某些時候游進漁船較多的海域。</strong>
+            下面列出這些海龜和路段。
           </p>
           <p class="finding-sub" id="exposure-summary-text">
-            正在從追蹤與漁船網格資料計算各個體暴露指標…
+            正在計算每隻海龜經過漁船很多海域的情形…
           </p>
           <dl class="exposure-kpis" aria-label="暴露分析摘要">
-            <div><dt>2017–2018 同期追蹤</dt><dd id="exp-kpi-aligned-n">—</dd></div>
-            <div><dt>同月經過高密度區</dt><dd id="exp-kpi-hit-n">—</dd></div>
-            <div><dt>同月高密度門檻 (P75)</dt><dd id="exp-kpi-p75-month">—</dd></div>
-            <div><dt>跨年參考門檻 (P75)</dt><dd id="exp-kpi-p75-ref">—</dd></div>
+            <div><dt>2017–2018 年有追蹤</dt><dd id="exp-kpi-aligned-n">—</dd></div>
+            <div><dt>其中游進漁船很多的海域</dt><dd id="exp-kpi-hit-n">—</dd></div>
+            <div><dt>「漁船很多」的標準（同一個月份前 25%）</dt><dd id="exp-kpi-p75-month">—</dd></div>
+            <div><dt>其他年份比對的標準（前 25%）</dt><dd id="exp-kpi-p75-ref">—</dd></div>
           </dl>
           <details class="exposure-details" open>
-            <summary>各海龜暴露指標明細（點海龜名可在地圖查看航段）</summary>
+            <summary>每隻海龜的明細（點名字可在地圖上看）</summary>
             <div class="exposure-table-wrap">
               <table class="exposure-table">
                 <thead>
                   <tr>
                     <th>海龜</th>
                     <th>追蹤期間</th>
-                    <th>同月高密度天數<br><small>2017–2018</small></th>
-                    <th>同月所在網格作業時數<br><small>17–18 不重複格·月</small></th>
-                    <th>跨年參考高密度天數<br><small>僅計非同期日 · 對照 17–18 合計</small></th>
+                    <th>經過漁船很多海域的天數<br><small>2017–2018</small></th>
+                    <th>經過海域的漁船工作時數<br><small>同一格同一月只算一次</small></th>
+                    <th>其他年份比對的天數<br><small>用 2017–2018 熱區比對</small></th>
                   </tr>
                 </thead>
                 <tbody id="exposure-table-body"></tbody>
               </table>
             </div>
             <p class="stats-note">
-              <strong>門檻與計算說明：</strong>「同月高密度」僅計算 2017–2018 年海龜定位點與<strong>同年同月</strong>漁船網格之重疊，門檻為 2017–2018 年全部有作業月網格（142,649 個格·月）的前 25%（P75，≥ 30.4 小時／格·月）。
-              「同月所在網格作業時數」為該海龜在 2017–2018 同年同月所在網格的作業小時加總，<strong>同一格同一月只算一次</strong>，避免停留多天重複計算。
-              「跨年參考高密度天數」<strong>僅計算無同期漁船資料的定位日（2015、2016、2019 年）</strong>，對照 2017–2018 兩年合計有作業網格（21,622 格）前 25%（P75，≥ 153.7 小時／格）作空間參考，不代表同時發生；全數定位皆在 2017–2018 的個體標示為「無非同期定位」。
-            </p>
+              <strong>怎麼算：</strong>「漁船很多」是指 2017–2018 年有漁船工作的格子和月份中，時數排在前 25% 的（同一個月、同一格超過 30.4 小時）。只比對海龜和漁船在<strong>同一個月份</strong>的位置。漁船工作時數是把海龜經過的格子加起來，<strong>同一格同一月只算一次</strong>。2015、2016、2019 年沒有當年的漁船資料，所以改用 2017–2018 年兩年合計的熱區（前 25%，超過 153.7 小時）比對位置，不代表同時出現。整段追蹤都在 2017–2018 年的海龜，寫「沒有其他年份的紀錄」。</p>
           </details>
           <details class="stats-details">
             <summary>補充：原本的整體空間相關檢定（2017–2018，8 隻）</summary>
@@ -496,7 +493,7 @@
             </dl>
             <p id="conclusion-text" class="stats-conclusion">—</p>
             <p class="stats-note">
-              全海域網格大多為零值且樣本僅 8 隻，因此整體 Spearman ρ 效應量極小（|ρ| &lt; 0.2），難以反映少數個體在特定月份進入高漁船密度區的局部暴露；此檢定保留作為背景補充。
+              大部分海域沒有漁船，而且只有 8 隻海龜，所以整體算出來的關係很小，看不出少數海龜在某些月份游進漁船很多海域的情形。這裡保留當作背景參考。
             </p>
           </details>
         </article>
@@ -507,12 +504,12 @@
             <h2 id="reminder-title">小龜提醒你</h2>
           </div>
           <ul>
-            <li><strong>探索性分析，僅供教育與後續研究參考。</strong>本網站旨在標出值得進一步調查的歷史重疊航段，不可直接作為漁業管理、禁漁劃設或即時避讓之決策依據。</li>
-            <li><strong>樣本有限，無法代表整個族群。</strong>全資料僅 12 隻日本蠵龜，其中僅 8 隻在 2017–2018 年具有同期漁船資料。</li>
-            <li><strong>時間未完全對齊。</strong>漁船資料僅涵蓋 2017–2018 年；2015、2016、2019 年的橘色虛線僅對照 2017–2018 合計熱區作空間參考，<strong>不代表海龜與漁船同時出現</strong>。</li>
-            <li><strong>歷史快照與空間範圍限制。</strong>所有定位皆為 2015–2019 年歷史紀錄，非即時追蹤；漁船網格範圍為 120°E–180°E、15°N–45°N，超出東經 180° 的遠洋航段（如 Oki-2 的 167 天）未納入漁船計算。</li>
-            <li><strong>重疊不等於發生混獲或因果關係。</strong>網格尺度為 0.25° × 0.25°（約 25 公里），同格出現僅表示空間重疊風險較高。<strong>相關性不等於因果。</strong></li>
-            <li><strong>標出的是「相對」而非「絕對」風險。</strong>高密度是相對於 2017–2018 年其他作業網格的前 25%，不代表該處一定會發生混獲。</li>
+            <li><strong>這是探索性分析，僅供教育與後續研究參考。</strong>不能直接拿來決定漁業管理或禁漁區。</li>
+            <li><strong>樣本只有 12 隻，不能代表所有海龜。</strong>其中只有 8 隻的追蹤時間和漁船資料在同一年。</li>
+            <li><strong>漁船資料只有 2017–2018 年。</strong>其他年份的橘虛線只是比對位置，<strong>不代表海龜和漁船同時出現</strong>。</li>
+            <li><strong>這不是即時資料。</strong>全部都是 2015–2019 年的舊紀錄。漁船資料只涵蓋地圖範圍內，游得更遠的路段（例如 Oki-2 的 167 天）沒有算進去。</li>
+            <li><strong>出現在同一塊海域，不等於海龜被抓到。</strong>每一格約 25 公里寬，重疊只代表遇到漁船的機會比較高。<strong>相關性不等於因果。</strong></li>
+            <li><strong>標出的是「相對」而非「絕對」風險。</strong>「漁船很多」是和 2017–2018 年其他海域比出來的前 25%，不代表那裡一定危險。</li>
           </ul>
         </article>
       </section>
@@ -528,20 +525,20 @@
           </summary>
           <div class="guide-grid">
             <article>
-              <h3>紅粗實線與紅點：同月高密度暴露</h3>
-              <p>標出 2017–2018 年海龜在「同年同月」經過漁船作業前 25%（P75，≥ 30.4 小時／格·月）網格的航段。紅點顏色愈深（深紅為前 10%，≥ 132.4 小時／格·月）代表該月漁船活動愈密集；滑鼠移過去可看日期與小時數。</p>
+              <h3>紅點：同一個月份遇到很多漁船</h3>
+              <p>2017–2018 年，海龜在同一個月份游到漁船最忙的前 25% 海域時，會標上紅點。紅點越深＝經過的漁船工作時間越長（最深的是前 10%）。點一下可看日期與小時數。</p>
             </article>
             <article>
-              <h3>橘色虛線：跨年空間參考（非同期）</h3>
-              <p>2015、2016、2019 年沒有同期漁船資料。橘色虛線僅標出該航段落在「2017–2018 兩年合計前 25%（≥ 153.7 小時／格）」熱區的位置，用來觀察空間重疊，並非同時發生。</p>
+              <h3>橘虛線：其他年份的位置比對</h3>
+              <p>2015、2016、2019 年沒有當年的漁船資料。橘虛線表示這段路位於 2017–2018 年漁船很多的地方，只用來比對位置，不代表當時漁船也在。</p>
             </article>
             <article>
-              <h3>橘色區塊與圖層開關</h3>
-              <p>背景橘色網格每格為 0.25° × 0.25°，顏色愈深代表累計漁船作業小時愈多（小船僅為示意）。上方可自由開關「海龜路線」「高密度航段」「漁船作業」。</p>
+              <h3>橘色格子與圖層開關</h3>
+              <p>背景每一格約 25 公里寬。顏色越深，漁船工作的累計時數越多。小船只是裝飾，不代表船的數量。上方可以分別開關「海龜路線」「漁船很多的路段」「漁船作業」。</p>
             </article>
             <article>
-              <h3>年份時間軸與點選個體</h3>
-              <p>點年份分段、在 1–12 月時間軸點選或拖曳、點季節標籤，或點任一隻海龜（地圖圖示、下方頭像列、朋友卡片或暴露明細表），會開啟資料卡，顯示該海龜的同月高密度天數、同月所在網格作業時數（同一格同一月只算一次）、跨年參考天數（僅計非同期日），以及高密度網格命中次數、暴露比例與是否有連續高暴露航段。本工具為探索性分析，僅供教育與後續研究參考。</p>
+              <h3>選時間、點海龜</h3>
+              <p>點年份、月份或季節，可以只看那段時間。點一隻海龜會打開牠的資料。再點一次同一隻、點地圖空白處，或按卡片上的 ×，就能回到全部海龜。</p>
             </article>
           </div>
         </details>
@@ -558,6 +555,6 @@
 
     <script src="./vendor/leaflet/leaflet.js"></script>
     <script src="./exposure.js?v=21"></script>
-    <script src="./app.js?v=21"></script>
+    <script src="./app.js?v=24"></script>
   </body>
 </html>

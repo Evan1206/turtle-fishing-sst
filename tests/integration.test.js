@@ -42,7 +42,13 @@ async function open(width, height, mobile) {
     await sleep(1500);
   };
   const close = async () => { await fetch(CDP + "/json/close/" + target.id); ws.close(); };
-  return { ev, sleep, goto, close, errors };
+  if (mobile) await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  const tap = async (x, y) => {
+    await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await sleep(70);
+    await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  return { ev, sleep, goto, close, errors, tap };
 }
 
 const clickTurtleInTable = (name) =>
@@ -82,9 +88,9 @@ test("桌機：點明細表 Oki-8 開啟資料卡，三項暴露指標正確且�
     const r = await p.ev("(() => { const c = document.querySelector('#info-card'); const cr = c.getBoundingClientRect(); const vis = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.top >= cr.top && b.bottom <= cr.bottom + 1; }; return { hidden: c.hidden, name: document.querySelector('#info-name').textContent, hits: document.querySelector('#info-exp-hits').textContent, ratio: document.querySelector('#info-exp-ratio').textContent, runs: document.querySelector('#info-exp-runs').textContent, dupRow: !!document.querySelector('#info-exp-aligned-days'), visHits: vis('#info-exp-hits'), visRatio: vis('#info-exp-ratio'), visRuns: vis('#info-exp-runs'), scrollTop: c.scrollTop }; })()");
     assert.equal(r.hidden, false);
     assert.equal(r.name, "Oki-8");
-    assert.match(r.hits, /^49 次/);
+    assert.match(r.hits, /^49 天/);
     assert.match(r.ratio, /^23\.6%（49 ÷ 208 天）/);
-    assert.match(r.runs, /同月對齊：有，6 段，最長 19 天/);
+    assert.match(r.runs, /2017–2018 同一月份：有，6 段，最長 19 天/);
     assert.equal(r.dupRow, false, "重複的「同月高密度天數」列應已刪除");
     assert.equal(r.scrollTop, 0);
     assert.ok(r.visHits && r.visRatio && r.visRuns, "三項指標應在資料卡可視範圍內");
@@ -92,33 +98,37 @@ test("桌機：點明細表 Oki-8 開啟資料卡，三項暴露指標正確且�
   } finally { await p.close(); }
 });
 
-test("桌機：Ich-1 資料卡顯示跨年參考（非同期）指標", async () => {
+test("桌機：Ich-1 資料卡顯示其他年份比對指標", async () => {
   const p = await open(1440, 900, false);
   try {
     await p.goto();
     await p.ev(clickTurtleInTable("Ich-1"));
     await p.sleep(1500);
     const r = await p.ev("({hits: document.querySelector('#info-exp-hits').textContent, hitsLabel: document.querySelector('#info-exp-hits-label').textContent, ratio: document.querySelector('#info-exp-ratio').textContent, runs: document.querySelector('#info-exp-runs').textContent})");
-    assert.match(r.hits, /^30 次/);
-    assert.match(r.hitsLabel, /跨年參考/);
+    assert.match(r.hits, /^30 天/);
+    assert.match(r.hitsLabel, /比對/);
     assert.match(r.ratio, /^18\.8%（30 ÷ 160 天）/);
-    assert.match(r.runs, /跨年參考（非同期）：有，7 段，最長 8 天/);
+    assert.match(r.runs, /用 2017–2018 熱區比對：有，7 段，最長 8 天/);
     assert.deepEqual(p.errors, []);
   } finally { await p.close(); }
 });
 
-test("桌機：圖例有「紅點顏色越深」說明，提醒保留資料限制", async () => {
+test("桌機：圖例有「紅點越深」白話說明，提醒保留資料限制", async () => {
   const p = await open(1440, 900, false);
   try {
     await p.goto();
     const legend = await p.ev("document.querySelector('.legend').innerText");
-    assert.match(legend, /紅點顏色越深 = 該段路徑經過的漁船作業密度越高/);
+    assert.match(legend, /紅點越深＝經過的漁船工作時間越長/);
+    assert.match(await p.ev("document.querySelector('.legend').textContent"), /小船只是裝飾/);
+    for (const s of ["同月", "非同期", "格·月", "暴露"]) assert.ok(!legend.includes(s), "圖例仍有難懂詞：" + s);
     const reminder = await p.ev("document.querySelector('.reminder-card').innerText");
-    for (const s of ["探索性分析", "12 隻", "2017–2018", "非即時", "相關性不等於因果", "相對"]) {
+    for (const s of ["探索性分析", "樣本只有 12 隻", "漁船資料只有 2017–2018", "不是即時資料", "不等於海龜被抓到", "相關性不等於因果", "「相對」而非「絕對」"]) {
       assert.ok(reminder.includes(s), "提醒缺少：" + s);
     }
     const finding = await p.ev("document.querySelector('#finding-title').closest('article').innerText");
-    assert.match(finding, /我們用 12 隻日本蠵龜 2015–2019 年的歷史路徑/);
+    assert.match(finding, /我們把 12 隻日本蠵龜 2015–2019 年游過的路/);
+    const guide = await p.ev("document.querySelector('.guide-card').innerText");
+    assert.ok(!guide.includes("滑鼠"), "說明不應寫滑鼠");
     assert.deepEqual(p.errors, []);
   } finally { await p.close(); }
 });
@@ -144,10 +154,184 @@ test("手機 390px：點海龜後資料卡直接看得到三項暴露指標", as
     await p.sleep(2200);
     const r = await p.ev("(() => { const c = document.querySelector('#info-card'); const cr = c.getBoundingClientRect(); const ctl = document.querySelector('#controls').getBoundingClientRect(); const topLimit = Math.max(cr.top, ctl.bottom); const vis = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.top >= topLimit - 1 && b.bottom <= cr.bottom + 1 && b.right <= cr.right + 1; }; return { hidden: c.hidden, hits: document.querySelector('#info-exp-hits').textContent, ratio: document.querySelector('#info-exp-ratio').textContent, visHits: vis('#info-exp-hits'), visRatio: vis('#info-exp-ratio'), visRuns: vis('#info-exp-runs'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; })()");
     assert.equal(r.hidden, false);
-    assert.match(r.hits, /^49 次/);
+    assert.match(r.hits, /^49 天/);
     assert.match(r.ratio, /^23\.6%/);
     assert.ok(r.visHits && r.visRatio && r.visRuns, "手機資料卡三項指標應直接可見：" + JSON.stringify(r));
     assert.ok(r.sw <= r.cw);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close(); }
+});
+
+// ---------- 手機卡片關閉與漁船圖層 ----------
+const scrollMapIntoView = "(() => { const t = document.querySelector('#map').getBoundingClientRect().top + scrollY; window.scrollTo(0, t - 8); })()";
+
+async function waitMarkers(p) {
+  await p.ev(scrollMapIntoView);
+  for (let i = 0; i < 40; i++) {
+    await p.sleep(700);
+    const n = await p.ev("document.querySelectorAll('#map .turtle-marker.is-animating-hidden').length");
+    if (n === 0 && i > 3) break;
+  }
+  await p.sleep(800);
+}
+
+// 找一個目前點得到的海龜圖示（地圖上的海龜或正在游的海龜）
+const findTurtle = (name) => `(() => {
+  const want = ${JSON.stringify(name || "")};
+  const ms = [...document.querySelectorAll('#map .turtle-marker')].filter((m) => !m.classList.contains('is-animating-hidden'));
+  for (const m of ms) {
+    if (want && m.textContent.trim() !== want) continue;
+    const r = m.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (cy < 0 || cy > innerHeight || cx < 0 || cx > innerWidth) continue;
+    const h = document.elementFromPoint(cx, cy);
+    if (h && h.closest('.turtle-marker') === m) return { name: m.textContent.trim(), c: [cx, cy] };
+  }
+  return null;
+})()`;
+
+const findBlank = `(() => {
+  const m = document.querySelector('#map').getBoundingClientRect();
+  for (let y = Math.max(m.top, 0) + 6; y < Math.min(m.bottom, innerHeight) - 6; y += 6) {
+    for (let x = m.left + 6; x < m.right - 6; x += 6) {
+      const h = document.elementFromPoint(x, y);
+      if (!h || !h.closest('#map')) continue;
+      if (h.closest('.info-card, .turtle-marker, .turtle-dock, .leaflet-control, .leaflet-marker-icon, .follow-hud, .empty-state, .controls, #controls, .leaflet-tooltip, .leaflet-popup')) continue;
+      if (!(h.tagName === 'CANVAS' || h.classList.contains('leaflet-container') || h.closest('.leaflet-pane'))) continue;
+      return [x, y];
+    }
+  }
+  return null;
+})()`;
+
+const cardState = `(() => {
+  const card = document.querySelector('#info-card');
+  const c = document.querySelector('#info-close');
+  const cr = c.getBoundingClientRect();
+  const hit = document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2);
+  const dock = document.querySelector('#turtle-dock');
+  const dr = dock.getBoundingClientRect();
+  return {
+    hidden: card.hidden,
+    name: document.querySelector('#info-name').textContent,
+    closeHit: !card.hidden && !!hit && (hit === c || c.contains(hit)),
+    closeCenter: [cr.left + cr.width / 2, cr.top + cr.height / 2],
+    dockVisible: getComputedStyle(dock).display !== 'none' && dr.bottom > 0 && dr.top < innerHeight,
+    fishingChecked: document.querySelector('#toggle-fishing').checked,
+    boats: [...document.querySelectorAll('.boat-marker')].filter((b) => getComputedStyle(b).display !== 'none').length,
+  };
+})()`;
+
+async function openCardByDock(p, name) {
+  await p.ev("[...document.querySelectorAll('#turtle-buttons .dock-avatar-btn')].find(b => b.textContent.trim() === '" + name + "').click()");
+  await p.sleep(2500);
+  await p.ev(scrollMapIntoView);
+  await p.sleep(600);
+}
+
+for (const [W, H] of [[390, 664], [360, 640]]) {
+  test("手機 " + W + "×" + H + "：卡片打開時 × 看得到、點得到（elementFromPoint）", async () => {
+    const p = await open(W, H, true);
+    try {
+      await p.goto();
+      await waitMarkers(p);
+      await openCardByDock(p, "Oki-8");
+      const s = await p.ev(cardState);
+      assert.equal(s.hidden, false, "資料卡應打開");
+      assert.equal(s.closeHit, true, "× 中心點被其他元素蓋住：" + JSON.stringify(s));
+      assert.equal(s.dockVisible, true, "卡片開著時底部頭像列應保留");
+      await p.tap(s.closeCenter[0], s.closeCenter[1]);
+      await p.sleep(1200);
+      assert.equal((await p.ev(cardState)).hidden, true, "點 × 應關閉資料卡");
+      assert.deepEqual(p.errors, []);
+    } finally { await p.close(); }
+  });
+}
+
+test("手機 390×664：點地圖空白處會關閉資料卡", async () => {
+  const p = await open(390, 664, true);
+  try {
+    await p.goto();
+    await waitMarkers(p);
+    await openCardByDock(p, "Oki-8");
+    assert.equal((await p.ev(cardState)).hidden, false);
+    const blank = await p.ev(findBlank);
+    assert.ok(blank, "找不到可點的地圖空白處");
+    await p.tap(blank[0], blank[1]);
+    await p.sleep(1500);
+    assert.equal((await p.ev(cardState)).hidden, true, "點空白處應關閉資料卡");
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close(); }
+});
+
+test("手機 390×844：再點同一隻海龜會關閉資料卡", async () => {
+  const p = await open(390, 844, true);
+  try {
+    await p.goto();
+    await waitMarkers(p);
+    const first = await p.ev(findTurtle(""));
+    assert.ok(first, "找不到可點的海龜");
+    await p.tap(first.c[0], first.c[1]);
+    await p.sleep(3000);
+    const opened = await p.ev(cardState);
+    assert.equal(opened.hidden, false, "點海龜應打開資料卡");
+    let same = null;
+    for (let i = 0; i < 20 && !same; i++) {
+      same = await p.ev(findTurtle(opened.name));
+      if (!same) await p.sleep(700);
+    }
+    assert.ok(same, "找不到同一隻海龜的圖示：" + opened.name);
+    await p.tap(same.c[0], same.c[1]);
+    await p.sleep(1500);
+    assert.equal((await p.ev(cardState)).hidden, true, "再點同一隻海龜應關閉資料卡");
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close(); }
+});
+
+test("手機 390×844：單選海龜時漁船熱區仍依開關顯示", async () => {
+  const p = await open(390, 844, true);
+  try {
+    await p.goto();
+    await waitMarkers(p);
+    const before = await p.ev(cardState);
+    assert.equal(before.fishingChecked, true);
+    assert.ok(before.boats > 0, "全部海龜時應有漁船圖層");
+    await openCardByDock(p, "Oki-8");
+    const single = await p.ev(cardState);
+    assert.equal(single.hidden, false);
+    assert.equal(single.fishingChecked, true, "開關應維持開啟");
+    assert.ok(single.boats > 0, "單選海龜時漁船圖層不應消失");
+    await p.ev("document.querySelector('#toggle-fishing').click()");
+    await p.sleep(1000);
+    const off = await p.ev(cardState);
+    assert.equal(off.fishingChecked, false);
+    assert.equal(off.boats, 0, "關閉開關後漁船圖層應消失");
+    await p.ev("document.querySelector('#toggle-fishing').click()");
+    await p.sleep(1000);
+    assert.ok((await p.ev(cardState)).boats > 0, "重新開啟後漁船圖層應回來");
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close(); }
+});
+
+test("手機 390×664：播放列顯示目前期間", async () => {
+  const p = await open(390, 664, true);
+  try {
+    await p.goto();
+    await waitMarkers(p);
+    await openCardByDock(p, "Oki-8");
+    const hud = await p.ev("document.querySelector('#follow-hud').innerText");
+    assert.match(hud, /全部年份|20\d\d/);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close(); }
+});
+
+test("手機 390×844：圖例顯示漁船顏色與虛線的白話說明", async () => {
+  const p = await open(390, 844, true);
+  try {
+    await p.goto();
+    const legend = await p.ev("document.querySelector('.legend').innerText");
+    assert.match(legend, /顏色＝累計作業小時，不是船的數量；小船只是裝飾/);
+    assert.match(legend, /紅點越深＝經過的漁船工作時間越長/);
     assert.deepEqual(p.errors, []);
   } finally { await p.close(); }
 });

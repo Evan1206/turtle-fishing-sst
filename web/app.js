@@ -271,7 +271,7 @@ function renderFishing() {
   const result = fishingCells();
   if (!result) {
     fishingNote.hidden = false;
-    fishingNote.textContent = `${state.year} 年無漁船作業資料（僅涵蓋 2017–2018 年）。`;
+    fishingNote.textContent = `${state.year} 年沒有漁船資料。漁船資料只有 2017–2018 年。`;
     legendFishing.hidden = true;
     return { available: false };
   }
@@ -286,7 +286,7 @@ function renderFishing() {
     L.rectangle([[lat, lon], [lat + g, lon + g]], {
       stroke: false,
       fillColor: fishingColor(hours, max),
-      fillOpacity: 0.07,
+      fillOpacity: window.innerWidth < 980 ? 0.42 : 0.07,
       renderer: canvasRenderer,
     }).bindTooltip(tip, { sticky: true, className: "turtle-tip" }).addTo(fishingLayer);
   });
@@ -312,11 +312,11 @@ function exposureTooltip(ind, d, m) {
     return `${ind.name} · ${d[0]}<br>位置超出漁船資料範圍（120°E–180°E）`;
   }
   if (m.mode === "aligned") {
-    const tag = m.extreme ? "極高密度（前 10%）" : m.high ? "高密度（前 25%）" : "低～中密度";
-    return `<strong>${ind.name}</strong> · ${d[0]}<br>同月漁船作業：${Math.round(m.hours).toLocaleString("zh-TW")} 小時／格·月<br>${tag}（${m.ym} 同月對齊）`;
+    const tag = m.extreme ? "漁船非常多（前 10%）" : m.high ? "漁船很多（前 25%）" : "漁船不多";
+    return `<strong>${ind.name}</strong> · ${d[0]}<br>這個月這一格的漁船工作：${Math.round(m.hours).toLocaleString("zh-TW")} 小時<br>${tag}（和 ${m.ym} 同一個月份）`;
   }
-  const tag = m.extreme ? "參考極高密度（前 10%）" : m.high ? "參考高密度（前 25%）" : "參考低～中密度";
-  return `<strong>${ind.name}</strong> · ${d[0]}<br>2017–2018 兩年合計參考：${Math.round(m.hours).toLocaleString("zh-TW")} 小時／格<br>${tag}（非同期空間參考，非同時發生）`;
+  const tag = m.extreme ? "比對：漁船非常多（前 10%）" : m.high ? "比對：漁船很多（前 25%）" : "比對：漁船不多";
+  return `<strong>${ind.name}</strong> · ${d[0]}<br>2017–2018 兩年合計參考：${Math.round(m.hours).toLocaleString("zh-TW")} 小時／格<br>${tag}（只比對位置，不是同時發生）`;
 }
 
 
@@ -347,8 +347,8 @@ function drawExposureRuns(ind, seg) {
       let dedupRunH = 0;
       seenCm.forEach((h) => { dedupRunH += h; });
       const runTip = isAligned
-        ? `<strong>${ind.name} · 同月高密度暴露航段</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天，${seenCm.size} 個格·月）<br>所在網格同月作業合計（不重複）：${Math.round(dedupRunH).toLocaleString("zh-TW")} 小時（峰值 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時／格·月）`
-        : `<strong>${ind.name} · 跨年空間參考航段（非同期）</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天）<br>對照 2017–2018 兩年合計熱區（峰值 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時／格）`;
+        ? `<strong>${ind.name} · 同一個月份經過漁船很多海域</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天）<br>經過的格子在同一個月份的漁船工作合計：${Math.round(dedupRunH).toLocaleString("zh-TW")} 小時（最多 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時）`
+        : `<strong>${ind.name} · 用 2017–2018 熱區比對的路段</strong><br>${startDay} 至 ${endDay}（${run.items.length} 天）<br>對照 2017–2018 兩年合計熱區（峰值 ${Math.round(peak.m.hours).toLocaleString("zh-TW")} 小時／格）`;
 
       L.polyline(latlngs, {
         color: "#ffffff",
@@ -399,7 +399,7 @@ function populateExposureFindings() {
   const topNames = topAligned.slice(0, 4).map((r) => `${r.ind.name}（${r.aligned.highDays} 天）`).join("、");
   const summaryEl = document.querySelector("#exposure-summary-text");
   if (summaryEl) {
-    summaryEl.textContent = `在 2017–2018 年有同期漁船資料的 ${alignedTurtles.length} 隻海龜中，有 ${hitTurtles.length} 隻於同年同月經過高密度漁船網格（≥ ${exposureModel.monthP75.toFixed(1)} 小時／格·月），以 ${topNames} 最顯著；另 4 隻僅於 2015–2016 年追蹤，缺乏同期漁船資料。`;
+    summaryEl.textContent = `2017–2018 年有追蹤的 ${alignedTurtles.length} 隻海龜中，有 ${hitTurtles.length} 隻曾在同一個月份游進漁船很多的海域。最多的是 ${topNames}。另外 4 隻只在 2015–2016 年被追蹤，那時沒有漁船資料。`;
   }
 
   const sorted = [...rows].sort((a, b) => {
@@ -419,13 +419,13 @@ function populateExposureFindings() {
     const hasAligned = r.days1718 > 0;
     const alignedDaysText = hasAligned
       ? `<strong>${r.aligned.highDays} 天</strong><small>（${r.aligned.uniqueHighCells} 格）</small>`
-      : `<span class="exp-na">無同期資料</span>`;
+      : `<span class="exp-na">沒有同年漁船資料</span>`;
     const alignedHoursText = hasAligned
       ? `${Math.round(r.aligned.sumHours).toLocaleString("zh-TW")} h`
       : `<span class="exp-na">—</span>`;
     const refDaysText = r.refDaysTotal > 0
       ? `${r.ref.highDays} 天<small>（${r.ref.uniqueHighCells} 格）</small>`
-      : `<span class="exp-na">無非同期定位</span>`;
+      : `<span class="exp-na">沒有其他年份的紀錄</span>`;
     const yearsSpan = `${r.ind.start.slice(0, 4)}–${r.ind.end.slice(0, 4)}`;
 
     tr.innerHTML = `
@@ -470,7 +470,7 @@ function turtleMarker(ind, latlng, { selected = false } = {}) {
     title: `${ind.name} 的資料`,
     alt: `${ind.name} 的資料`,
   });
-  marker.on("click", () => selectTurtle(ind.id, { scroll: true }));
+  marker.on("click", (e) => { L.DomEvent.stopPropagation(e); selectTurtle(ind.id, { scroll: true }); });
   return marker;
 }
 
@@ -773,8 +773,8 @@ function setStationaryMarkersHidden(hidden) {
 function setFollowFishingHidden(hidden) {
   document.body.classList.toggle("is-following", hidden);
   if (hidden) {
-    fishingLayer.remove();
-    boatLayer.remove();
+    // 跟隨播放時保留漁船熱區，讓使用者能對照海龜和漁船。
+    if (typeof applyFishingLayers === "function") applyFishingLayers();
   } else if (typeof applyFishingLayers === "function") {
     applyFishingLayers();
   }
@@ -934,7 +934,7 @@ function setFollowHud(on, labelText, isFollowMode = false) {
   hud.classList.toggle("is-on", on);
   hud.classList.toggle("is-paused", animState.paused);
   const label = hud.querySelector(".hud-label");
-  if (label) label.textContent = on ? labelText : "";
+  if (label) label.textContent = on ? `${labelText} · ${periodLabel()}` : "";
   const speedBtn = hud.querySelector(".hud-speed");
   if (speedBtn) speedBtn.textContent = `${animState.speed}×`;
   const pauseBtn = hud.querySelector(".hud-pause");
@@ -945,6 +945,7 @@ function setFollowHud(on, labelText, isFollowMode = false) {
       : '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3.5" width="2.8" height="9" rx="1" fill="currentColor"/><rect x="9.2" y="3.5" width="2.8" height="9" rx="1" fill="currentColor"/></svg>';
   }
   document.body.dataset.follow = on && isFollowMode ? "on" : "off";
+  if (typeof layoutMobileCard === "function") layoutMobileCard();
 }
 
 function updateFollowLabel() {
@@ -1032,7 +1033,7 @@ function animateRoutes(animations) {
       alt: `${ind.name} 的資料`,
     }).addTo(routeLayer);
     swimmer._isSwimmer = true;
-    swimmer.on("click", () => selectTurtle(ind.id, { scroll: true }));
+    swimmer.on("click", (e) => { L.DomEvent.stopPropagation(e); selectTurtle(ind.id, { scroll: true }); });
 
     const initAhead = sampleArc(table, Math.min(1, 0.03)).point;
     const initAngle = headingDeg(table.pts[0], initAhead) ?? 0;
@@ -1277,6 +1278,7 @@ function render({ fit = true, animate = true } = {}) {
   updateTurtleDockAvailability(shownIds);
   updateEmptyState(shown);
   updateInfoCard(shownIds);
+  layoutMobileCard();
   updateFollowLabel();
 
   syncFishingControl();
@@ -1374,17 +1376,17 @@ function updateInfoCard(shownIds) {
       refRow.hidden = !hasAligned;
       document.querySelector("#info-exp-ref-days").textContent = hasRef
         ? `${exp.ref.highDays} 天（${exp.ref.uniqueHighCells} 格）`
-        : "無非同期定位";
+        : "沒有其他年份的紀錄";
 
       // 高密度網格命中次數：一次＝一個定位日落在高密度網格（前 25%）
       const hitsLabel = document.querySelector("#info-exp-hits-label");
       const hitsEl = document.querySelector("#info-exp-hits");
       if (hasAligned) {
-        hitsLabel.textContent = "高密度網格命中次數（同月）";
-        hitsEl.textContent = `${exp.aligned.highDays} 次（${exp.aligned.uniqueHighCells} 格）`;
+        hitsLabel.textContent = "漁船很多海域的天數";
+        hitsEl.textContent = `${exp.aligned.highDays} 天（${exp.aligned.uniqueHighCells} 格）`;
       } else {
-        hitsLabel.textContent = "高密度網格命中次數（跨年參考）";
-        hitsEl.textContent = `${exp.ref.highDays} 次（${exp.ref.uniqueHighCells} 格）`;
+        hitsLabel.textContent = "漁船很多海域的天數（比對）";
+        hitsEl.textContent = `${exp.ref.highDays} 天（${exp.ref.uniqueHighCells} 格）`;
       }
 
       // 暴露比例＝高密度定位日 ÷ 分母定位日
@@ -1395,24 +1397,24 @@ function updateInfoCard(shownIds) {
         return r == null ? "—" : `${(100 * r).toFixed(1)}%（${n} ÷ ${d} 天）`;
       };
       if (hasAligned) {
-        ratioLabel.textContent = "暴露比例（同月）";
+        ratioLabel.textContent = "占追蹤天數的比例";
         ratioEl.textContent = pct(exp.aligned.highDays, exp.days1718);
       } else {
-        ratioLabel.textContent = "暴露比例（跨年參考）";
+        ratioLabel.textContent = "占追蹤天數比例（比對）";
         ratioEl.textContent = pct(exp.ref.highDays, exp.totalDays);
       }
 
       // 連續高暴露航段：同月對齊與跨年參考分開顯示
       const runText = (sum) => (sum.count > 0 ? `有，${sum.count} 段，最長 ${sum.longest} 天` : "無");
       const runLines = [];
-      if (hasAligned) runLines.push(`同月對齊：${runText(exp.runs.aligned)}`);
-      if (hasRef) runLines.push(`跨年參考（非同期）：${runText(exp.runs.ref)}`);
+      if (hasAligned) runLines.push(`2017–2018 同一月份：${runText(exp.runs.aligned)}`);
+      if (hasRef) runLines.push(`用 2017–2018 熱區比對：${runText(exp.runs.ref)}`);
       document.querySelector("#info-exp-runs").textContent = runLines.join("\n") || "無";
 
       // 只留一句必要說明
       const note = hasAligned
-        ? `命中＝定位日落在前 25% 高密度網格；連續＝至少連續 2 個定位日。`
-        : `無同期漁船資料，以上為跨年空間參考（非同期）。`;
+        ? `「漁船很多」＝當月漁船工作時數排前 25% 的海域；連續＝至少連續 2 天。`
+        : `沒有同年漁船資料，以上是用 2017–2018 年熱區比對的結果。`;
       document.querySelector("#info-exp-note").textContent = exp.outBboxDays > 0
         ? `${note}另有 ${exp.outBboxDays} 天在漁船資料範圍外。`
         : note;
@@ -1722,13 +1724,13 @@ function buildFriendCards() {
     let badgeHtml = "";
     if (exp) {
       if (exp.days1718 > 0 && exp.aligned.highDays > 0) {
-        badgeHtml = `<span class="friend-badge is-high">同月高密度 ${exp.aligned.highDays} 天 · 格·月 ${Math.round(exp.aligned.sumHours).toLocaleString("zh-TW")}h</span>`;
+        badgeHtml = `<span class="friend-badge is-high">2017–2018 年經過漁船很多海域 ${exp.aligned.highDays} 天</span>`;
       } else if (exp.days1718 > 0 && exp.refDaysTotal > 0) {
-        badgeHtml = `<span class="friend-badge is-ref">17–18 同月 0 天 · 非同期參考 ${exp.ref.highDays} 天</span>`;
+        badgeHtml = `<span class="friend-badge is-ref">2017–2018 年經過 0 天 · 其他年份比對 ${exp.ref.highDays} 天</span>`;
       } else if (exp.days1718 > 0) {
-        badgeHtml = `<span class="friend-badge is-zero">17–18 同月高密度 0 天</span>`;
+        badgeHtml = `<span class="friend-badge is-zero">2017–2018 年經過漁船很多海域 0 天</span>`;
       } else {
-        badgeHtml = `<span class="friend-badge is-ref">無同期資料 · 非同期參考 ${exp.ref.highDays} 天</span>`;
+        badgeHtml = `<span class="friend-badge is-ref">沒有同年漁船資料 · 用 2017–2018 熱區比對 ${exp.ref.highDays} 天</span>`;
       }
     }
     b.innerHTML = `
@@ -1752,7 +1754,12 @@ function updateFriendCards(shownIds) {
   });
 }
 
-function selectTurtle(id, { scroll = false } = {}) {
+function selectTurtle(id, { scroll = false, toggle = true } = {}) {
+  // 再點一次同一隻海龜，回到全部海龜並收起資料卡。
+  if (toggle && id !== "all" && state.turtle === id) {
+    id = "all";
+    scroll = false;
+  }
   state.turtle = id;
   syncPressed();
   render();
@@ -1847,7 +1854,8 @@ async function loadData() {
 
 
 function applyFishingLayers() {
-  const closeView = state.turtle !== "all" || document.body.classList.contains("is-following");
+  // 單選海龜或跟隨播放時，漁船熱區仍照「漁船作業」開關顯示，方便和海龜路線對照。
+  const closeView = false;
   const show = fishingAvailable && fishingWanted && !closeView;
   if (show) {
     fishingLayer.addTo(map);
@@ -1877,19 +1885,19 @@ function syncFishingControl() {
 
 function updateFishingCopy() {
   const legendFishing = document.querySelector("#legend-fishing");
-  const closeView = state.turtle !== "all" || document.body.classList.contains("is-following");
+  const closeView = false;
   const shown = fishingAvailable && fishingWanted && !closeView;
   legendFishing.hidden = !shown;
   if (closeView) {
     fishingNote.hidden = true;
   } else if (!fishingAvailable) {
     fishingNote.hidden = false;
-    fishingNote.textContent = `${state.year} 年無漁船作業資料（僅涵蓋 2017–2018 年）。`;
+    fishingNote.textContent = `${state.year} 年沒有漁船資料。漁船資料只有 2017–2018 年。`;
   } else if (!fishingWanted) {
     fishingNote.hidden = true;
   } else if (state.year === "all") {
     fishingNote.hidden = false;
-    fishingNote.textContent = "漁船資料僅涵蓋 2017–2018 年；2015、2016、2019 年僅有海龜路線。";
+    fishingNote.textContent = "漁船資料只有 2017–2018 年。2015、2016、2019 年只看得到海龜路線。";
   } else {
     fishingNote.hidden = true;
   }
@@ -1902,12 +1910,89 @@ function updateFishingCopy() {
 L.DomEvent.disableClickPropagation(infoCard);
 L.DomEvent.disableScrollPropagation(infoCard);
 
+function ensureMobileCardBody() {
+  if (infoCard.querySelector(":scope > .info-card-body")) return;
+  const body = document.createElement("div");
+  body.className = "info-card-body";
+  [...infoCard.childNodes].forEach((node) => {
+    if (node.nodeType === 1 && node.id === "info-close") return;
+    body.appendChild(node);
+  });
+  infoCard.appendChild(body);
+}
+
+const mobileBackAll = document.createElement("button");
+mobileBackAll.type = "button";
+mobileBackAll.id = "mobile-back-all";
+mobileBackAll.className = "mobile-back-all";
+mobileBackAll.textContent = "返回全部海龜";
+mobileBackAll.hidden = true;
+document.body.appendChild(mobileBackAll);
+mobileBackAll.addEventListener("click", () => selectTurtle("all", { toggle: false }));
+
+function layoutMobileCard() {
+  const mapEl = document.querySelector("#map");
+  const controls = document.querySelector("#controls");
+  const mobile = window.innerWidth < 980;
+  const open = mobile && !infoCard.hidden && state.turtle !== "all";
+  document.body.classList.toggle("card-open-mobile", open);
+  // 頭像列還看得到時，用頭像列的「全部」返回；捲到看不到時，才顯示固定的「返回全部海龜」。
+  const dockEl = document.querySelector("#turtle-dock");
+  let dockVisible = false;
+  if (dockEl && getComputedStyle(dockEl).display !== "none") {
+    const dr = dockEl.getBoundingClientRect();
+    dockVisible = dr.width > 40 && dr.bottom - Math.max(dr.top, 0) >= Math.min(dr.height, 44) * 0.8 && dr.top < window.innerHeight;
+  }
+  // × 或頭像列的「全部」只要有一個點得到，就不另外顯示；兩個都點不到時，顯示固定的「返回全部海龜」。
+  const hittable = (el) => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return false;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return false;
+    const h = document.elementFromPoint(x, y);
+    return !!h && (h === el || el.contains(h));
+  };
+  const closeReachable = hittable(document.querySelector("#info-close"));
+  const dockAllReachable = dockVisible && hittable(document.querySelector("#turtle-buttons .dock-avatar-all"));
+  mobileBackAll.hidden = !open || closeReachable || dockAllReachable;
+  if (!mobile || !open || !mapEl || !controls || infoCard.parentElement !== mapEl) {
+    infoCard.style.removeProperty("--mobile-card-top");
+    infoCard.style.removeProperty("--mobile-card-max");
+    return;
+  }
+  const m = mapEl.getBoundingClientRect();
+  const c = controls.getBoundingClientRect();
+  let top = Math.ceil(c.bottom - m.top + 8);
+  const hud = document.querySelector("#follow-hud");
+  if (hud && hud.classList.contains("is-on")) {
+    const h = hud.getBoundingClientRect();
+    if (h.height > 0) top = Math.max(top, Math.ceil(h.bottom - m.top + 6));
+  }
+  const dock = document.querySelector("#turtle-dock");
+  let bottomReserve = 12;
+  if (dock && getComputedStyle(dock).display !== "none") {
+    const d = dock.getBoundingClientRect();
+    bottomReserve = Math.max(12, Math.ceil(m.bottom - d.top + 10));
+  }
+  const maxH = Math.max(64, Math.floor(mapEl.clientHeight - top - bottomReserve));
+  infoCard.style.setProperty("--mobile-card-top", top + "px");
+  infoCard.style.setProperty("--mobile-card-max", maxH + "px");
+}
+
 function placeInfoCard() {
   const mapEl = document.querySelector("#map");
   const mobile = window.innerWidth < 980;
+  if (mobile) ensureMobileCardBody();
   if (mobile && infoCard.parentElement !== mapEl) mapEl.appendChild(infoCard);
   if (!mobile && infoCard.parentElement !== mapStage) mapStage.appendChild(infoCard);
+  layoutMobileCard();
 }
+
+// 點地圖空白處（不是海龜圖示）就收起資料卡，回到全部海龜。
+map.on("click", () => {
+  if (state.turtle !== "all") selectTurtle("all", { toggle: false });
+});
 
 routesToggle.addEventListener("change", () => {
   if (routesToggle.checked) {
@@ -2036,3 +2121,6 @@ window.addEventListener("resize", () => {
   placeInfoCard();
   positionYearThumb();
 });
+window.addEventListener("scroll", () => {
+  if (window.innerWidth < 980 && !infoCard.hidden) layoutMobileCard();
+}, { passive: true });

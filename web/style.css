@@ -4737,3 +4737,86 @@ body.is-single-turtle .mask-rim {
   #map > .info-card .info-exposure { padding-right: 30px; }
   #map > .info-card .info-close { width: 30px !important; height: 30px !important; top: 6px; right: 6px; }
 }
+
+/* ---- 手機資料卡：放在篩選列下方，× 不被蓋住；保留底部頭像列 ---- */
+.info-card-body { display: contents; }
+.mobile-back-all {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 1400;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 18px;
+  background: #ff7a45;
+  color: #fff;
+  font: inherit;
+  font-weight: 900;
+  box-shadow: 0 8px 22px rgb(0 10 20 / 35%);
+}
+.mobile-back-all[hidden] { display: none !important; }
+@media (min-width: 980px) {
+  .mobile-back-all { display: none !important; }
+}
+@media (max-width: 979px) {
+  #map > .info-card:not([hidden]) {
+    display: flex !important;
+    flex-direction: column;
+    top: var(--mobile-card-top, 168px) !important;
+    bottom: auto !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-height: var(--mobile-card-max, 200px) !important;
+    overflow: hidden !important;
+    z-index: 1100 !important;
+  }
+  #map > .info-card > .info-card-body {
+    display: block;
+    overflow-y: auto;
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  #map > .info-card .info-close {
+    z-index: 3;
+    top: 6px;
+    right: 6px;
+  }
+  body.card-open-mobile .leaflet-top.leaflet-right,
+  body.card-open-mobile .leaflet-bottom.leaflet-right {
+    display: none !important;
+  }
+  body.is-single-turtle .turtle-dock,
+  .map-stage.has-card .turtle-dock {
+    display: flex !important;
+  }
+  .map-wrap > .legend .legend-fine,
+  .legend .legend-fine {
+    display: block !important;
+    font-size: 0.74rem;
+  }
+  .legend .legend-offset:not([hidden]) {
+    display: inline !important;
+  }
+}
+@media (max-width: 979px) {
+  .map-stage.has-card .turtle-dock {
+    left: 8px !important;
+    right: 8px !important;
+  }
+  #map > .info-card .info-exp-list dt {
+    white-space: normal;
+  }
+}
+
+/* 手機：漁船資料說明改排在圖例下方，不再蓋住圖例文字 */
+@media (max-width: 979px) {
+  .map-card > .fishing-note {
+    position: static;
+    order: 5;
+    margin: 0 8px 8px;
+    max-width: none;
+  }
+  .map-card { display: flex; flex-direction: column; }
+}
