@@ -4820,3 +4820,122 @@ body.is-single-turtle .mask-rim {
   }
   .map-card { display: flex; flex-direction: column; }
 }
+
+
+/* ---- 手機精簡資料卡：三項主要指標完整顯示，其餘按「看更多」展開 ---- */
+.info-more, #info-exp-runs-short { display: none; }
+@media (max-width: 979px) {
+  body.card-open-mobile .dive-deck,
+  body.card-open-mobile .map-stage,
+  body.card-open-mobile .map-wrap {
+    height: auto !important;
+  }
+  body.card-open-mobile .map-wrap > #map {
+    height: var(--mobile-open-map-height, 100svh) !important;
+    min-height: 0 !important;
+  }
+  #map > .info-card {
+    padding: 8px 10px 8px !important;
+  }
+  #map > .info-card .info-hero {
+    position: relative;
+    align-items: center;
+    min-height: 30px;
+    margin: 0 0 4px !important;
+    padding-right: 88px;
+    box-sizing: border-box;
+  }
+  #map > .info-card .info-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    right: 36px;
+    top: 0;
+    min-height: 30px;
+    padding: 2px 8px;
+    border: 1px solid #b8d5d8;
+    border-radius: 999px;
+    background: #f1fafa;
+    color: #123f4a;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  #map > .info-card .info-exposure {
+    margin: 0 !important;
+    padding: 5px 8px !important;
+  }
+  #map > .info-card .info-exp-list {
+    gap: 4px;
+  }
+  #map > .info-card .info-exp-list div,
+  #map > .info-card .info-exp-list dt,
+  #map > .info-card .info-exp-list dd {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+  #map > .info-card.is-mobile-compact .info-exp-stack {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  #map > .info-card.is-mobile-compact #info-exp-runs { display: none !important; }
+  #map > .info-card.is-mobile-compact #info-exp-runs-short {
+    display: block;
+    text-align: right;
+  }
+  #map > .info-card.is-mobile-compact .info-exp-list > div:not(.info-exp-new),
+  #map > .info-card.is-mobile-compact .info-exp-note,
+  #map > .info-card.is-mobile-compact .info-list,
+  #map > .info-card.is-mobile-compact .info-reason,
+  #map > .info-card.is-mobile-compact .info-period,
+  #map > .info-card.is-mobile-compact .info-fine,
+  #map > .info-card.is-mobile-compact .info-all {
+    display: none !important;
+  }
+  #map > .info-card.is-expanded .info-card-body > * + * { margin-top: 8px; }
+  #map > .info-card.is-expanded .info-exp-note {
+    display: block !important;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  #map > .info-card.is-expanded .info-list dt,
+  #map > .info-card.is-expanded .info-list dd,
+  #map > .info-card.is-expanded .info-period {
+    font-size: 13px !important;
+  }
+  #map > .info-card.is-expanded .info-all { display: block !important; }
+
+  /* 「全部」固定在頭像列最左邊，其餘頭像在右側捲動 */
+  #turtle-buttons {
+    width: 100%;
+    overflow: hidden;
+    gap: 4px;
+  }
+  #turtle-buttons .dock-avatar-all {
+    flex: 0 0 auto;
+    border-right: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 10px;
+  }
+  .dock-scroll {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 5px 3px;
+    margin: -5px 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dock-scroll::-webkit-scrollbar { display: none; }
+}
+@media (min-width: 980px) {
+  .dock-scroll { display: contents; }
+}

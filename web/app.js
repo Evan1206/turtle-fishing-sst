@@ -672,8 +672,28 @@ function spreadMarkers() {
     }).addTo(leaderLayer);
   });
   offsetCoveredRoute();
+  keepSelectedTurtleInMobileBand();
   separateBoats();
   updateOffsetNote();
+}
+
+function keepSelectedTurtleInMobileBand() {
+  if (window.innerWidth >= 980 || infoCard.hidden || state.turtle === "all" || turtleMarkers.length !== 1) return;
+  const item = turtleMarkers[0];
+  const band = mobileVisibleMapBand();
+  const p = map.latLngToContainerPoint(item.marker.getLatLng());
+  const minY = band.top + item.size / 2;
+  const maxY = Math.max(minY, band.bottom - item.size / 2 - 18);
+  if (p.y >= minY && p.y <= maxY && p.x >= 32 && p.x <= map.getSize().x - 32) return;
+  const shown = map.containerPointToLatLng([
+    Math.min(map.getSize().x - 32, Math.max(32, p.x)),
+    Math.min(maxY, Math.max(minY, p.y)),
+  ]);
+  item.marker.setLatLng(shown);
+  item.marker.getElement()?.classList.add("is-spread");
+  L.polyline([item.trueLatLng, shown], {
+    color: "#6b5344", weight: 1.6, opacity: 0.75, dashArray: "3 4", interactive: false,
+  }).addTo(leaderLayer);
 }
 
 /* 只有一隻海龜時，圖示若蓋住短路線，就把圖示挪到路線旁邊，並用虛線連回真正的最後位置。 */
@@ -962,15 +982,47 @@ function updateFollowLabel() {
   }
 }
 
+function mobileVisibleMapBand() {
+  const mapEl = document.querySelector("#map");
+  const m = mapEl.getBoundingClientRect();
+  const c = infoCard.getBoundingClientRect();
+  const dock = document.querySelector("#turtle-dock");
+  let bottom = m.height - 12;
+  if (dock && getComputedStyle(dock).display !== "none") {
+    bottom = dock.getBoundingClientRect().top - m.top - 6;
+  }
+  return { top: c.bottom - m.top + 6, bottom };
+}
+
 function mobileFollowOffsetY() {
   if (window.innerWidth >= 980 || infoCard.hidden) return 0;
-  const cardH = Math.ceil(infoCard.getBoundingClientRect().height) || 112;
-  return Math.round(cardH * 0.56);
+  const band = mobileVisibleMapBand();
+  const target = (band.top + band.bottom) / 2 - 8;
+  return Math.round(map.getSize().y / 2 - target);
 }
 
 function liftFollowView() {
   const dy = mobileFollowOffsetY();
-  if (dy > 0) map.panBy([0, dy], { animate: false });
+  if (dy !== 0) map.panBy([0, dy], { animate: false });
+}
+
+function centerMobileSelectedTurtle() {
+  if (window.innerWidth >= 980 || infoCard.hidden || state.turtle === "all") return;
+  const swimmer = [...document.querySelectorAll("#map .turtle-marker.is-swimmer")][0];
+  let markerEl = swimmer;
+  let ll = null;
+  if (swimmer) {
+    routeLayer.eachLayer((layer) => {
+      if (layer._isSwimmer && layer.getElement() === swimmer) ll = layer.getLatLng();
+    });
+  }
+  if (!ll && turtleMarkers.length === 1) ll = turtleMarkers[0].trueLatLng;
+  if (!ll) return;
+  const p = map.latLngToContainerPoint(ll);
+  const band = mobileVisibleMapBand();
+  const targetX = map.getSize().x / 2;
+  const targetY = (band.top + band.bottom) / 2 - 8;
+  map.panBy([p.x - targetX, p.y - targetY], { animate: false });
 }
 
 function animateRoutes(animations) {
@@ -1195,7 +1247,7 @@ function animateRoutes(animations) {
       camLat += (aimLat - camLat) * camAlpha;
       camLng += (aimLng - camLng) * camAlpha;
       const dy = mobileFollowOffsetY();
-      if (dy > 0) {
+      if (dy !== 0) {
         const pt = map.project([camLat, camLng], followZoom);
         const shifted = map.unproject([pt.x, pt.y + dy], followZoom);
         map.setView(shifted, followZoom, { animate: false });
@@ -1282,6 +1334,7 @@ function render({ fit = true, animate = true } = {}) {
   updateFollowLabel();
 
   syncFishingControl();
+  if (window.innerWidth < 980) map.invalidateSize({ animate: false });
   if (fit && bounds.length) {
     map.invalidateSize({ animate: false });
     const box = L.latLngBounds(bounds);
@@ -1297,18 +1350,20 @@ function render({ fit = true, animate = true } = {}) {
     const cardH = cardOpen ? Math.ceil(infoCard.getBoundingClientRect().height) : 0;
     const padBottom = cardOpen ? cardH + 28 : 24;
     const padded = box.pad(span < 1.2 ? 0.35 : 0.16);
+    const band = cardOpen ? mobileVisibleMapBand() : null;
+    const fitTop = band ? Math.max(20, Math.round(band.top)) : 36;
+    const fitBottom = band ? Math.max(20, Math.round(map.getSize().y - band.bottom)) : padBottom;
     map.fitBounds(padded, {
       animate: false,
       maxZoom,
-      paddingTopLeft: [28, 36],
-      paddingBottomRight: [28, padBottom],
+      paddingTopLeft: [28, fitTop],
+      paddingBottomRight: [28, fitBottom],
     });
     // fitBounds 有時會再往下取整。若算出的倍率更高，就用那個倍率，讓路線不要縮在畫面中間。
-    const wanted = Math.min(maxZoom, map.getBoundsZoom(padded, false, L.point(56, 36 + padBottom)));
+    const wanted = Math.min(maxZoom, map.getBoundsZoom(padded, false, L.point(56, fitTop + fitBottom)));
     if (wanted > map.getZoom() + 0.01) {
       map.setView(padded.getCenter(), wanted, { animate: false });
     }
-    if (cardOpen) liftFollowView();
   }
   spreadMarkers();
   if (animate) animateRoutes(animations);
@@ -1410,6 +1465,9 @@ function updateInfoCard(shownIds) {
       if (hasAligned) runLines.push(`2017–2018 同一月份：${runText(exp.runs.aligned)}`);
       if (hasRef) runLines.push(`用 2017–2018 熱區比對：${runText(exp.runs.ref)}`);
       document.querySelector("#info-exp-runs").textContent = runLines.join("\n") || "無";
+      const mainRun = hasAligned ? exp.runs.aligned : exp.runs.ref;
+      document.querySelector("#info-exp-runs-short").textContent =
+        (hasAligned ? "" : "比對：") + (mainRun.count > 0 ? "有，最長 " + mainRun.longest + " 天" : "沒有");
 
       // 只留一句必要說明
       const note = hasAligned
@@ -1680,6 +1738,9 @@ function buildTurtleButtons() {
   all.addEventListener("click", () => selectTurtle("all"));
   box.appendChild(all);
 
+  const scroller = document.createElement('div');
+  scroller.className = 'dock-scroll';
+  box.appendChild(scroller);
   tracks.individuals.forEach((ind) => {
     const look = lookOf.get(ind.id);
     const b = document.createElement("button");
@@ -1690,7 +1751,7 @@ function buildTurtleButtons() {
     b.setAttribute("aria-pressed", String(state.turtle === ind.id));
     b.innerHTML = `<span class="dock-avatar-ring" style="--turtle-bg:${look.bubble}">${turtleArt(look)}</span><span class="dock-avatar-name">${ind.name}</span>`;
     b.addEventListener("click", () => selectTurtle(ind.id));
-    box.appendChild(b);
+    scroller.appendChild(b);
   });
 }
 
@@ -1760,6 +1821,7 @@ function selectTurtle(id, { scroll = false, toggle = true } = {}) {
     id = "all";
     scroll = false;
   }
+  if (state.turtle !== id) setCardExpanded(false);
   state.turtle = id;
   syncPressed();
   render();
@@ -1779,7 +1841,20 @@ function syncPressed() {
   document.querySelectorAll("#turtle-buttons .dock-avatar-btn").forEach((b) => {
     const active = b.dataset.turtle === state.turtle;
     b.setAttribute("aria-pressed", String(active));
-    if (active) b.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "center" });
+    if (active && window.innerWidth < 980) {
+      // 只捲頭像列本身，並留出左側固定「全部」的位置。
+      const list = b.dataset.turtle === "all" ? b.parentElement.querySelector(".dock-scroll") : b.parentElement;
+      if (b.dataset.turtle === "all") {
+        list.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        const pinned = 3;
+        const lr = list.getBoundingClientRect(), br = b.getBoundingClientRect();
+        let delta = 0;
+        if (br.left < lr.left + pinned) delta = br.left - (lr.left + pinned);
+        else if (br.right > lr.right - 6) delta = br.right - (lr.right - 6);
+        if (delta) list.scrollTo({ left: list.scrollLeft + delta, behavior: "smooth" });
+      }
+    } else if (active) b.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "center" });
   });
 }
 
@@ -1936,6 +2011,17 @@ function layoutMobileCard() {
   const mobile = window.innerWidth < 980;
   const open = mobile && !infoCard.hidden && state.turtle !== "all";
   document.body.classList.toggle("card-open-mobile", open);
+  const compact = open && window.innerHeight < 1000;
+  infoCard.classList.toggle("is-mobile-compact", compact && !infoCard.classList.contains("is-expanded"));
+  if (!open) {
+    mapEl?.style.removeProperty("--mobile-open-map-height");
+    infoCard.classList.remove("is-mobile-compact");
+  }
+  if (open && mapEl) {
+    // 地圖高度先用整個畫面，圖例移到地圖下方，捲動仍看得到。
+    const base = Math.max(window.innerHeight, 560);
+    mapEl.style.setProperty("--mobile-open-map-height", base + "px");
+  }
   // 頭像列還看得到時，用頭像列的「全部」返回；捲到看不到時，才顯示固定的「返回全部海龜」。
   const dockEl = document.querySelector("#turtle-dock");
   let dockVisible = false;
@@ -1975,10 +2061,38 @@ function layoutMobileCard() {
     const d = dock.getBoundingClientRect();
     bottomReserve = Math.max(12, Math.ceil(m.bottom - d.top + 10));
   }
-  const maxH = Math.max(64, Math.floor(mapEl.clientHeight - top - bottomReserve));
   infoCard.style.setProperty("--mobile-card-top", top + "px");
+  // 保留卡片下方至少 120px 的地圖，讓海龜和漁船格子看得到。
+  const expanded = infoCard.classList.contains("is-expanded");
+  const natural = Math.ceil(infoCard.querySelector(":scope > .info-card-body")?.scrollHeight || 180);
+  const wanted = Math.min(natural + 20, expanded ? 320 : 400);
+  const needed = Math.ceil(top + wanted + 128 + bottomReserve);
+  const baseHeight = Math.max(window.innerHeight, 560);
+  const expandedHeight = expanded ? Math.max(baseHeight, Math.ceil(top + 220 + 128 + bottomReserve)) : Math.max(baseHeight, needed);
+  mapEl.style.setProperty("--mobile-open-map-height", expandedHeight + "px");
+  const maxH = Math.max(64, Math.floor(mapEl.clientHeight - top - bottomReserve - 128));
   infoCard.style.setProperty("--mobile-card-max", maxH + "px");
 }
+
+function setCardExpanded(expanded) {
+  infoCard.classList.toggle("is-expanded", expanded);
+  const more = document.querySelector("#info-more");
+  if (more) {
+    more.textContent = expanded ? "收合" : "看更多";
+    more.setAttribute("aria-expanded", String(expanded));
+  }
+}
+
+document.querySelector("#info-more").addEventListener("click", () => {
+  setCardExpanded(!infoCard.classList.contains("is-expanded"));
+  layoutMobileCard();
+  map.invalidateSize({ animate: false });
+  const body = infoCard.querySelector(":scope > .info-card-body");
+  if (body) body.scrollTop = 0;
+  centerMobileSelectedTurtle();
+  spreadMarkers();
+  layoutMobileCard();
+});
 
 function placeInfoCard() {
   const mapEl = document.querySelector("#map");

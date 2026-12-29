@@ -152,7 +152,7 @@ test("手機 390px：點海龜後資料卡直接看得到三項暴露指標", as
     await p.goto();
     await p.ev(clickTurtleInTable("Oki-8"));
     await p.sleep(2200);
-    const r = await p.ev("(() => { const c = document.querySelector('#info-card'); const cr = c.getBoundingClientRect(); const ctl = document.querySelector('#controls').getBoundingClientRect(); const topLimit = Math.max(cr.top, ctl.bottom); const vis = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.top >= topLimit - 1 && b.bottom <= cr.bottom + 1 && b.right <= cr.right + 1; }; return { hidden: c.hidden, hits: document.querySelector('#info-exp-hits').textContent, ratio: document.querySelector('#info-exp-ratio').textContent, visHits: vis('#info-exp-hits'), visRatio: vis('#info-exp-ratio'), visRuns: vis('#info-exp-runs'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; })()");
+    const r = await p.ev("(() => { const c = document.querySelector('#info-card'); const cr = c.getBoundingClientRect(); const ctl = document.querySelector('#controls').getBoundingClientRect(); const topLimit = Math.max(cr.top, ctl.bottom); const vis = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.top >= topLimit - 1 && b.bottom <= cr.bottom + 1 && b.right <= cr.right + 1; }; return { hidden: c.hidden, hits: document.querySelector('#info-exp-hits').textContent, ratio: document.querySelector('#info-exp-ratio').textContent, visHits: vis('#info-exp-hits'), visRatio: vis('#info-exp-ratio'), visRuns: vis('#info-exp-runs-short'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; })()");
     assert.equal(r.hidden, false);
     assert.match(r.hits, /^49 天/);
     assert.match(r.ratio, /^23\.6%/);
@@ -335,3 +335,107 @@ test("手機 390×844：圖例顯示漁船顏色與虛線的白話說明", async
     assert.deepEqual(p.errors, []);
   } finally { await p.close(); }
 });
+
+for (const [W, H] of [[360, 640], [390, 664]]) {
+  test("手機 " + W + "×" + H + "：三項主要指標完整可見，地圖至少露出 120px", async () => {
+    const p = await open(W, H, true);
+    try {
+      await p.goto();
+      await openCardByDock(p, "Oki-8");
+      await p.ev("window.scrollTo({top: document.querySelector('#map').getBoundingClientRect().top + scrollY, behavior:'instant'})");
+      await p.sleep(500);
+      const measure = `(() => {
+        const card = document.querySelector('#info-card');
+        const cr = card.getBoundingClientRect();
+        const body = card.querySelector('.info-card-body').getBoundingClientRect();
+        const rows = [...card.querySelectorAll('.info-exp-new')].map(row => {
+          const dt = row.querySelector('dt');
+          const dd = [...row.querySelectorAll('dd')].find(e => getComputedStyle(e).display !== 'none');
+          const r = row.getBoundingClientRect();
+          const within = (e, b) => e.left >= b.left - 1 && e.right <= b.right + 1 && e.top >= b.top - 1 && e.bottom <= b.bottom + 1;
+          const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+          const points = [];
+          for (const el of [dt, dd]) {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            for (const t of range.getClientRects()) {
+              if (t.width < 1 || t.height < 1) continue;
+              for (const [x,y] of [[t.left+1,t.top+1],[t.right-1,t.top+1],[t.left+1,t.bottom-1],[t.right-1,t.bottom-1],[(t.left+t.right)/2,(t.top+t.bottom)/2]]) {
+                const h = document.elementFromPoint(x,y);
+                points.push(!!h && (h === el || el.contains(h)));
+              }
+            }
+          }
+          return {
+            label: dt.textContent.trim(), value: dd ? dd.textContent.trim() : '',
+            full: r.width > 0 && r.height > 0 && within(r, viewport) && within(r, cr) && within(r, body),
+            unobstructed: points.length > 0 && points.every(Boolean),
+            font: Math.min(parseFloat(getComputedStyle(dt).fontSize), dd ? parseFloat(getComputedStyle(dd).fontSize) : 0),
+            rect: [r.left,r.top,r.right,r.bottom].map(Math.round)
+          };
+        });
+        const m = document.querySelector('#map').getBoundingClientRect();
+        const d = document.querySelector('#turtle-dock').getBoundingClientRect();
+        const top = Math.max(0, cr.bottom, m.top);
+        const bottom = Math.min(innerHeight, d.top, m.bottom);
+        let clearRows = 0;
+        for (let y = Math.ceil(top); y < Math.floor(bottom); y++) {
+          const h = document.elementFromPoint(m.left + 12, y);
+          if (h && h.closest('#map') && !h.closest('.info-card,.turtle-dock,.leaflet-control,.follow-hud')) clearRows++;
+        }
+        const sw = document.querySelector('#map .turtle-marker.is-swimmer') || document.querySelector('#map .turtle-marker.is-selected');
+        let turtleVisible = false;
+        if (sw) {
+          const bubble = sw.querySelector('.marker-bubble') || sw;
+          const b = bubble.getBoundingClientRect();
+          const h = document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
+          turtleVisible = !!h && !!h.closest('.turtle-marker') && b.top >= top - 1 && b.bottom <= bottom + 1;
+        }
+        let fishingVisible = 0;
+        if (typeof map !== 'undefined' && map.hasLayer(fishingLayer)) {
+          fishingLayer.eachLayer(layer => {
+            const q = map.latLngToContainerPoint(layer.getBounds().getCenter());
+            const x = m.left + q.x, y = m.top + q.y;
+            if (x > m.left && x < m.right && y > top && y < bottom) fishingVisible++;
+          });
+        }
+        const all = document.querySelector('#turtle-buttons .dock-avatar-all');
+        const ar = all.getBoundingClientRect();
+        const ah = document.elementFromPoint(ar.left+ar.width/2, ar.top+ar.height/2);
+        return {
+          hidden: card.hidden, rows, mapHeight: Math.round(bottom-top), clearRows,
+          turtleVisible, fishingVisible,
+          allHit: !!ah && (ah === all || all.contains(ah)),
+          allCenter: [ar.left+ar.width/2, ar.top+ar.height/2]
+        };
+      })()`;
+      const r = await p.ev(measure);
+      assert.equal(r.hidden, false);
+      assert.equal(r.rows.length, 3);
+      for (const row of r.rows) {
+        assert.ok(row.full && row.unobstructed, "指標未完整顯示：" + JSON.stringify(row));
+        assert.ok(row.font >= 13, "字級小於 13px：" + JSON.stringify(row));
+      }
+      assert.match(r.rows[0].value, /^49 天/);
+      assert.match(r.rows[1].value, /^23.6%/);
+      assert.match(r.rows[2].value, /有.*最長 19 天/);
+      assert.ok(r.mapHeight >= 120 && r.clearRows >= 120, "地圖露出高度不足：" + JSON.stringify(r));
+      assert.equal(r.turtleVisible, true, "露出的地圖應看得到海龜：" + JSON.stringify(r));
+      assert.ok(r.fishingVisible > 0, "露出的地圖應看得到漁船格子");
+      assert.equal(r.allHit, true, "選 Oki-8 後，頭像列的「全部」仍應點得到");
+      assert.equal((await p.ev(cardState)).closeHit, true);
+
+      await p.ev("document.querySelector('#info-more').click()");
+      await p.sleep(500);
+      assert.equal(await p.ev("document.querySelector('#info-area').getBoundingClientRect().height > 0"), true, "看更多應顯示其他資料");
+      await p.ev("document.querySelector('#info-more').click()");
+      await p.sleep(500);
+      assert.equal(await p.ev("document.querySelector('#info-area').getBoundingClientRect().height"), 0, "收合應隱藏其他資料");
+
+      await p.tap(r.allCenter[0], r.allCenter[1]);
+      await p.sleep(1000);
+      assert.equal((await p.ev(cardState)).hidden, true, "點固定的「全部」應關閉資料卡");
+      assert.deepEqual(p.errors, []);
+    } finally { await p.close(); }
+  });
+}

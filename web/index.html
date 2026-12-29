@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=24">
+    <link rel="stylesheet" href="./style.css?v=25">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -406,13 +406,14 @@
                 <h3 id="info-name">—</h3>
                 <p class="info-id" id="info-id"></p>
               </div>
+              <button type="button" class="info-more" id="info-more" aria-expanded="false" aria-controls="info-exposure">看更多</button>
             </div>
             <div class="info-exposure" id="info-exposure">
               <p class="info-exp-title">經過漁船很多海域的情形</p>
               <dl class="info-exp-list">
                 <div class="info-exp-new"><dt id="info-exp-hits-label">漁船很多海域的天數</dt><dd id="info-exp-hits">—</dd></div>
                 <div class="info-exp-new"><dt id="info-exp-ratio-label">占追蹤天數的比例</dt><dd id="info-exp-ratio">—</dd></div>
-                <div class="info-exp-new info-exp-stack"><dt>連續待在漁船很多海域</dt><dd id="info-exp-runs">—</dd></div>
+                <div class="info-exp-new info-exp-stack"><dt>連續待在漁船很多海域</dt><dd id="info-exp-runs">—</dd><dd id="info-exp-runs-short">—</dd></div>
                 <div><dt>經過海域的漁船工作時數</dt><dd id="info-exp-aligned-hours">—</dd></div>
                 <div><dt>其他年份比對的天數</dt><dd id="info-exp-ref-days">—</dd></div>
               </dl>
@@ -555,6 +556,6 @@
 
     <script src="./vendor/leaflet/leaflet.js"></script>
     <script src="./exposure.js?v=21"></script>
-    <script src="./app.js?v=24"></script>
+    <script src="./app.js?v=25"></script>
   </body>
 </html>
