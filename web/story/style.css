@@ -202,8 +202,8 @@ body[data-mood="doc-wide"] #mood-veil {
 }
 .sw-cell-outline {
   width: 11px; height: 11px;
-  border: 1.2px solid rgba(224, 97, 67, 0.85);
-  background: rgba(224, 97, 67, 0.22);
+  border: 1.2px solid rgba(200, 112, 91, 0.85);
+  background: rgba(200, 112, 91, 0.22);
 }
 .legend-cbar {
   padding: 6px 8px; border-radius: 6px;
@@ -219,10 +219,10 @@ body[data-mood="doc-wide"] #mood-veil {
 .cbar-ramp {
   height: 7px; border-radius: 2px;
   background: linear-gradient(90deg,
-    rgba(128, 98, 64, 0.35) 0%,
-    rgba(150, 104, 60, 0.55) 33%,
-    rgba(146, 70, 48, 0.72) 66%,
-    rgba(112, 40, 36, 0.85) 100%
+    rgba(118, 97, 74, 0.35) 0%,
+    rgba(136, 104, 74, 0.55) 33%,
+    rgba(131, 78, 63, 0.72) 66%,
+    rgba(101, 50, 47, 0.85) 100%
   );
   border: 1px solid rgba(255,255,255,0.12);
 }

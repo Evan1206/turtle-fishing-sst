@@ -39,7 +39,7 @@ const FORAGING_INFO = {
   "Ich-4": { dest: "日本列島沿岸", reason: "產完蛋後前往日本列島沿岸覓食；論文未標註牠的覓食類型。" },
 };
 
-const FISHING_PALETTE = ["#fff0a6", "#ffd43b", "#ffa91a", "#f77f00", "#d63c8a", "#7834b5"];
+const FISHING_PALETTE = ["#f2e7b3", "#e2c458", "#dda03c", "#d27e25", "#bf538a", "#7747a2"];
 const FISHING_OPACITY = [0.72, 0.78, 0.84, 0.88, 0.91, 0.94];
 // 播放時每個月使用同一組小時範圍，顏色才能跨月比較。
 const FISHING_MONTH_THRESHOLDS = [0, 5, 15, 40, 100, 300];
