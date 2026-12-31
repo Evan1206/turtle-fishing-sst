@@ -48,7 +48,7 @@ async function open(width, height, mobile) {
     await sleep(70);
     await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
-  return { ev, sleep, goto, close, errors, tap };
+  return { ev, sleep, goto, close, errors, tap, send };
 }
 
 const clickTurtleInTable = (name) =>
@@ -836,5 +836,26 @@ test("手機 390×844：跟隨海龜時鏡頭連續平移且海龜使用次像�
     assert.match(r.transform,/translate3d/);
     assert.match(r.tip,/漁船作業/);
     assert.deepEqual(p.errors,[]);
+  } finally { await p.close(); }
+});
+
+test("手機 390×844：故事頁各章節不會要求不存在的底圖", async () => {
+  const p = await open(390, 844, true);
+  try {
+    await p.send("Network.enable");
+    await p.send("Page.navigate", { url: BASE + "story/?v=" + Date.now() });
+    let ready = false;
+    for (let i = 0; i < 80; i++) {
+      await p.sleep(250);
+      if (await p.ev("window.__storyReady === true")) { ready = true; break; }
+    }
+    assert.equal(ready, true, "故事頁應載入完成");
+    for (const step of [0, 1, 2, 3, 4, 5, 6, 2, 6]) {
+      await p.ev("window.scrollTo({top: document.querySelectorAll('.chapter')[" + step + "].getBoundingClientRect().top + scrollY, behavior: 'instant'}); window.__setChapter(" + step + ", true)");
+      await p.sleep(700);
+    }
+    await p.sleep(1000);
+    assert.deepEqual(p.errors.filter(e => /tiles-dark|底圖/.test(e)), []);
+    assert.equal(await p.ev("document.body.dataset.step"), "6");
   } finally { await p.close(); }
 });

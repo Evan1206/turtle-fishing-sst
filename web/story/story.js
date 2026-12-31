@@ -131,7 +131,28 @@
       zoomAnimation: false
     }).setView([27.37, 128.63], 7.4);
 
-    L.tileLayer("tiles-dark/{z}/{x}/{y}.png?v=20261231", {
+    // 第 3 級南半球部分底圖不存在，改用第 2 級底圖放大顯示。
+    const BaseTileLayer = L.TileLayer.extend({
+      createTile(coords, done) {
+        if (coords.z !== 3 || coords.y <= 5) {
+          return L.TileLayer.prototype.createTile.call(this, coords, done);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 256;
+        const n = 8;
+        const x = ((coords.x % n) + n) % n;
+        const img = new Image();
+        img.onload = () => {
+          canvas.getContext("2d").drawImage(img, (x % 2) * 128, (coords.y % 2) * 128, 128, 128, 0, 0, 256, 256);
+          done(null, canvas);
+        };
+        img.onerror = () => done(new Error("底圖載入失敗"), canvas);
+        img.src = "tiles-dark/2/" + Math.floor(x / 2) + "/" + Math.floor(coords.y / 2) + ".png?v=20261231";
+        return canvas;
+      }
+    });
+    new BaseTileLayer("tiles-dark/{z}/{x}/{y}.png?v=20261231", {
       minZoom: 2,
       maxZoom: 8,
       maxNativeZoom: 3,
