@@ -465,13 +465,32 @@
       const i0 = Math.max(0, Math.min(N - 1, Math.floor(idxFloat)));
       const i1 = Math.min(N - 1, i0 + 1);
       const frac = idxFloat - i0;
-      const a = days[i0], b = days[i1];
+      const p0 = days[Math.max(0, i0 - 1)], a = days[i0], b = days[i1], p3 = days[Math.min(N - 1, i0 + 2)];
+      const t = frac, t2 = t * t, t3 = t2 * t;
+      const curve = k => 0.5 * ((2 * a[k]) + (-p0[k] + b[k]) * t +
+        (2 * p0[k] - 5 * a[k] + 4 * b[k] - p3[k]) * t2 +
+        (-p0[k] + 3 * a[k] - 3 * b[k] + p3[k]) * t3);
       return {
-        lat: a[1] + (b[1] - a[1]) * frac,
-        lon: a[2] + (b[2] - a[2]) * frac,
+        lat: curve(1),
+        lon: curve(2),
         date: days[Math.round(idxFloat)][0]
       };
     }
+
+    const smoothStorySegments = Array.from({length: Math.max(0, N - 1)}, (_, i) => {
+      const points = [];
+      for (let j = 0; j < 4; j++) {
+        const p = interpLatLng(i + j / 4);
+        points.push([p.lat, p.lon]);
+      }
+      return points;
+    });
+    let lastStoryRoute = null;
+    let lastStoryHigh = null;
+
+    turtleMarker.update = function () {
+      if (this._icon && this._map) this._setPos(this._map.latLngToLayerPoint(this._latlng));
+    };
 
     function bearingDeg(lat1, lon1, lat2, lon2) {
       const dLon = (lon2 - lon1) * Math.cos(((lat1 + lat2) * 0.5 * Math.PI) / 180);
@@ -481,11 +500,24 @@
     }
 
     function updateRouteDraw(headFloat, step) {
+      const routeKey = headFloat + "|" + step;
+      if (routeKey === lastStoryRoute) return;
+      lastStoryRoute = routeKey;
       const maxI = Math.max(0, Math.min(N - 1, Math.floor(headFloat)));
       const pts = [];
-      for (let i = 0; i <= maxI; i++) pts.push([days[i][1], days[i][2]]);
-      const tip = interpLatLng(headFloat);
-      if (headFloat > maxI) pts.push([tip.lat, tip.lon]);
+      for (let i = 0; i < maxI; i++) {
+        for (const point of smoothStorySegments[i]) pts.push(point);
+      }
+      if (headFloat > maxI && maxI < N - 1) {
+        pts.push([days[maxI][1], days[maxI][2]]);
+        for (let j = 1; j < 4; j++) {
+          if (j / 4 < headFloat - maxI) pts.push(smoothStorySegments[maxI][j]);
+        }
+        const tip = interpLatLng(headFloat);
+        pts.push([tip.lat, tip.lon]);
+      } else {
+        pts.push([days[maxI][1], days[maxI][2]]);
+      }
       routeBase.setLatLngs(pts);
       routeGlow.setLatLngs(pts);
 
@@ -494,25 +526,32 @@
         L.polyline(seg, { color: "#02101a", weight: 6.4, opacity: 0.92, lineJoin: "round", lineCap: "round", interactive: false }).addTo(highGroup);
         L.polyline(seg, { color: "#f7fdff", weight: 3.0, opacity: 1, lineJoin: "round", lineCap: "round", interactive: false }).addTo(highGroup);
       };
+      const highCurve = (from, to) => {
+        const out = [];
+        for (let j = from; j < to; j++) {
+          for (const point of smoothStorySegments[j]) out.push(point);
+        }
+        out.push([days[to][1], days[to][2]]);
+        return out;
+      };
       // Draw high-overlap segments for >=P75 aligned days up to current head
+      const highKey = maxI + "|" + (step >= 2);
+      if (highKey === lastStoryHigh) return;
+      lastStoryHigh = highKey;
       highGroup.clearLayers();
       if (step >= 2) {
-        let seg = [];
+        let start = -1, end = -1;
         for (let i = 0; i <= maxI; i++) {
           const m = rec.dayMetrics.get(days[i][0]);
           if (m && m.mode === "aligned" && m.high) {
-            if (seg.length === 0 && i > 0) seg.push([days[i - 1][1], days[i - 1][2]]);
-            seg.push([days[i][1], days[i][2]]);
-          } else if (seg.length >= 2) {
-            addHighSegment(seg);
-            seg = [];
+            if (start < 0) start = i > 0 ? i - 1 : i;
+            end = i;
           } else {
-            seg = [];
+            if (start >= 0 && end > start) addHighSegment(highCurve(start, end));
+            start = end = -1;
           }
         }
-        if (seg.length >= 2) {
-          addHighSegment(seg);
-        }
+        if (start >= 0 && end > start) addHighSegment(highCurve(start, end));
       }
     }
 
@@ -622,12 +661,13 @@
       const pos = interpLatLng(swimHead);
       const lookAhead = interpLatLng(Math.min(N - 1, swimHead + 0.6));
       const targetBearing = bearingDeg(pos.lat, pos.lon, lookAhead.lat, lookAhead.lon);
-      curHeading = lerpAngle(curHeading, targetBearing, Math.min(1, dt * 4.0));
+      curHeading = lerpAngle(curHeading, targetBearing, 1 - Math.exp(-4.0 * dt));
 
       turtleMarker.setLatLng([pos.lat, pos.lon]);
       const markerEl = document.getElementById("caretta-map-el");
       if (markerEl) {
-        markerEl.style.transform = `rotate(${curHeading.toFixed(1)}deg)`;
+        const rotation = "rotate(" + curHeading.toFixed(2) + "deg)";
+        if (markerEl.style.transform !== rotation) markerEl.style.transform = rotation;
       }
 
       // Update route & crimson segments
@@ -635,10 +675,11 @@
 
       // Update HUD exact date & progress bar
       const displayDate = pos.date.replace(/-/g, ".");
-      hudDate.textContent = displayDate;
+      if (hudDate.textContent !== displayDate) hudDate.textContent = displayDate;
       const pct = (swimHead / Math.max(1, N - 1)) * 100;
-      hudFill.style.width = pct.toFixed(2) + "%";
-      hudKnob.style.left = pct.toFixed(2) + "%";
+      const percent = pct.toFixed(2) + "%";
+      if (hudFill.style.width !== percent) hudFill.style.width = percent;
+      if (hudKnob.style.left !== percent) hudKnob.style.left = percent;
 
       // Update 19 streak ticks in Ch 04 synchronously with turtle position
       if (curStep === 3) {
@@ -752,7 +793,7 @@
     let lastNow = performance.now();
     function tick(now) {
       if (recordMode) return;
-      const dt = Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000));
+      const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
       updateVisuals(dt);
       requestAnimationFrame(tick);

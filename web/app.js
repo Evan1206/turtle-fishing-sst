@@ -39,7 +39,10 @@ const FORAGING_INFO = {
   "Ich-4": { dest: "日本列島沿岸", reason: "產完蛋後前往日本列島沿岸覓食；論文未標註牠的覓食類型。" },
 };
 
-const FISHING_PALETTE = ["#ffe3b0", "#f9c27a", "#f4a35c", "#ea7f45", "#d9603b", "#b8432a"];
+const FISHING_PALETTE = ["#fff0a6", "#ffd43b", "#ffa91a", "#f77f00", "#d63c8a", "#7834b5"];
+const FISHING_OPACITY = [0.72, 0.78, 0.84, 0.88, 0.91, 0.94];
+// 播放時每個月使用同一組小時範圍，顏色才能跨月比較。
+const FISHING_MONTH_THRESHOLDS = [0, 5, 15, 40, 100, 300];
 const FISHING_YEARS = new Set(["2017", "2018"]);
 const SEASONS = [
   { key: "spring", label: "春 3–5月", months: [3, 4, 5] },
@@ -61,6 +64,56 @@ let animToken = 0;
 const canvasRenderer = L.canvas({ padding: 0.3 });
 const svgRenderer = L.svg({ padding: 0.3 });
 
+// 縮小地圖時，Leaflet 會把小於 1 像素的格子簡化掉。
+// 直接畫原始方形，並讓很小的格子至少看得見。
+function fishingMercatorY(lat) {
+  const sin = Math.sin(Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180);
+  return 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI);
+}
+
+const drawCanvasPoly = canvasRenderer._updatePoly;
+canvasRenderer._updatePoly = function (layer, closed) {
+  if (!layer._fishingComposite) return drawCanvasPoly.call(this, layer, closed);
+  if (!this._drawing) return;
+  const ctx = this._ctx;
+  const b = this._bounds;
+  const scale = map.getZoomScale(map.getZoom(), 0) * 256;
+  const origin = map.getPixelOrigin();
+  let lastIndex = -1;
+  let strokeReady = false;
+  const cells = fishingLayer._cells;
+  for (let i = 0; i < cells.length; i += 1) {
+    const c = cells[i];
+    let x0 = c.nx0 * scale - origin.x;
+    let x1 = c.nx1 * scale - origin.x;
+    if (x1 < b.min.x - 2 || x0 > b.max.x + 2) continue;
+    let y0 = c.ny0 * scale - origin.y;
+    let y1 = c.ny1 * scale - origin.y;
+    if (y1 < b.min.y - 2 || y0 > b.max.y + 2) continue;
+    const w = x1 - x0, h = y1 - y0;
+    if (w < 2 || h < 2) {
+      const dw = Math.max(w, 1.6), dh = Math.max(h, 1.6);
+      x0 -= (dw - w) / 2; y0 -= (dh - h) / 2;
+      x1 = x0 + dw; y1 = y0 + dh;
+    }
+    if (c.index !== lastIndex || strokeReady) {
+      ctx.globalAlpha = FISHING_OPACITY[c.index];
+      ctx.fillStyle = FISHING_PALETTE[c.index];
+      lastIndex = c.index;
+      strokeReady = false;
+    }
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    if (w >= 5 && h >= 5) {
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = "#18364b";
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(x0, y0, w, h);
+      strokeReady = true;
+    }
+  }
+  ctx.globalAlpha = 1;
+};
+
 const map = L.map("map", {
   center: [32, 150],
   zoom: 4,
@@ -79,11 +132,121 @@ L.tileLayer("https://tiles.arcgis.com/tiles/C8EMgrsFcRFL6LrL/arcgis/rest/service
   maxZoom: 11,
 }).addTo(map);
 
-const fishingLayer = L.layerGroup().addTo(map);
+
 const boatLayer = L.layerGroup().addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
 const exposureLayer = L.layerGroup().addTo(map);
 const leaderLayer = L.layerGroup().addTo(map);
+
+// 所有漁船格子由同一個畫布圖層繪製，切換月份時不必建立數千個地圖圖層。
+const FishingCell = class {
+  constructor(lon, lat, hours, g, index, scope) {
+    this.lon = lon; this.lat = lat; this.hours = hours; this.g = g;
+    this.index = index; this.scope = scope;
+    this.nx0 = (lon + 180) / 360;
+    this.nx1 = (lon + g + 180) / 360;
+    this.ny0 = fishingMercatorY(lat + g);
+    this.ny1 = fishingMercatorY(lat);
+    this.options = { fillColor: FISHING_PALETTE[index], fillOpacity: FISHING_OPACITY[index] };
+  }
+  getBounds() {
+    if (!this._bounds) this._bounds = L.latLngBounds([this.lat, this.lon], [this.lat + this.g, this.lon + this.g]);
+    return this._bounds;
+  }
+};
+
+const compositeFishing = new (L.Path.extend({
+  _fishingComposite: true,
+  initialize(options) { L.setOptions(this, options); },
+  _updatePath() { this._renderer._updatePoly(this, true); },
+  beforeAdd(m) { this.options.renderer = canvasRenderer; this._renderer = m.getRenderer(this); },
+  _reset() { this._update(); },
+  _project() {},
+  _update() {
+    const b = this._renderer._bounds;
+    this._pxBounds = b ? L.bounds(b.min, b.max) : L.bounds([0, 0], [0, 0]);
+    this._renderer._updatePoly(this, true);
+  },
+  _containsPoint() { return false; },
+}))({ renderer: canvasRenderer, interactive: false });
+
+const fishingLayer = new (L.Layer.extend({
+  initialize() {
+    this._cells = [];
+    this._lookup = null;
+    this._tip = null;
+  },
+  onAdd(m) {
+    this._map = m;
+    compositeFishing.addTo(m);
+    m.on("mousemove", this._hover, this);
+    m.on("click", this._hover, this);
+    m.on("mouseout movestart zoomstart", this._hideTip, this);
+  },
+  onRemove(m) {
+    this._hideTip();
+    m.off("mousemove", this._hover, this);
+    m.off("click", this._hover, this);
+    m.off("mouseout movestart zoomstart", this._hideTip, this);
+    compositeFishing.remove();
+    this._map = null;
+  },
+  _changed() {
+    this._lookup = null;
+    if (!this._map) return;
+    this._hideTip();
+    compositeFishing.redraw();
+  },
+  clearLayers() {
+    this._cells = [];
+    this._changed();
+    return this;
+  },
+  addLayer(cell) {
+    this._cells.push(cell);
+    this._changed();
+    return this;
+  },
+  setCells(cells) {
+    this._cells = cells.slice();
+    this._changed();
+    return this;
+  },
+  getLayers() { return this._cells.slice(); },
+  eachLayer(fn) { this._cells.forEach(fn); return this; },
+  _hideTip() {
+    if (this._tip && this._map) this._map.removeLayer(this._tip);
+  },
+  _hover(e) {
+    if (!this._map) return;
+    if (e.originalEvent && e.originalEvent.target !== canvasRenderer._container) {
+      this._hideTip();
+      return;
+    }
+    if (!this._lookup) {
+      this._lookup = new Map();
+      for (const c of this._cells) this._lookup.set(c.lon + "," + c.lat, c);
+    }
+    const g = fishing ? fishing.grid_deg : 0.25;
+    const lon = Math.floor(e.latlng.lng / g) * g;
+    const lat = Math.floor(e.latlng.lat / g) * g;
+    let cell = this._lookup.get(lon + "," + lat);
+    if (!cell) {
+      for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]) {
+        const c = this._lookup.get((lon + dx*g) + "," + (lat + dy*g));
+        if (c && c.getBounds().contains(e.latlng)) { cell=c; break; }
+      }
+    }
+    if (!cell) { this._hideTip(); return; }
+    const h = cell.hours;
+    const value = h < 10 ? Math.round(h * 10) / 10 : Math.round(h);
+    const content = cell.scope + "<br>漁船作業：" + value.toLocaleString("zh-TW") + " 小時（累計）";
+    if (!this._tip) this._tip = L.tooltip({ sticky: true, className: "turtle-tip", direction: "top" });
+    this._tip.setLatLng(e.latlng).setContent(content);
+    if (!this._map.hasLayer(this._tip)) this._tip.addTo(this._map);
+  },
+}))();
+fishingLayer.addTo(map);
 
 const loadingState = document.querySelector("#loading-state");
 const viewStatus = document.querySelector("#view-status");
@@ -231,10 +394,314 @@ function fishingCells() {
   return { cells: sumCells(keys), scope };
 }
 
-function fishingColor(value, max) {
+function fishingColorIndex(value, max, fixedMonthly = false) {
+  if (fixedMonthly) {
+    let index = 0;
+    for (let i = 1; i < FISHING_MONTH_THRESHOLDS.length; i += 1) {
+      if (value >= FISHING_MONTH_THRESHOLDS[i]) index = i;
+    }
+    return index;
+  }
   const normalized = Math.log1p(value) / Math.log1p(Math.max(max, 1));
-  const index = Math.min(FISHING_PALETTE.length - 1, Math.floor(normalized * FISHING_PALETTE.length));
-  return FISHING_PALETTE[index];
+  return Math.min(FISHING_PALETTE.length - 1, Math.floor(normalized * FISHING_PALETTE.length));
+}
+
+function fishingHoursLabel(value) {
+  if (value === 0) return "0";
+  if (value < 10 && !Number.isInteger(value)) return String(Math.round(value * 10) / 10);
+  if (value >= 10000) return (Math.round(value / 1000) / 10).toLocaleString("zh-TW") + "萬";
+  return Math.round(value).toLocaleString("zh-TW");
+}
+
+function fishingRange(index, max, fixedMonthly) {
+  const thresholds = fixedMonthly
+    ? FISHING_MONTH_THRESHOLDS
+    : FISHING_PALETTE.map((_, i) => Math.expm1(Math.log1p(Math.max(max, 1)) * i / FISHING_PALETTE.length));
+  const low = fishingHoursLabel(thresholds[index]);
+  if (index === FISHING_PALETTE.length - 1) return fixedMonthly ? low + "+" : low + "+";
+  return low + "–" + fishingHoursLabel(thresholds[index + 1]);
+}
+
+function fishingLegendColor(index) {
+  const hex = FISHING_PALETTE[index];
+  const alpha = FISHING_OPACITY[index];
+  const bg = [7, 65, 96];
+  return "rgb(" + [1, 3, 5].map((p, i) => Math.round(parseInt(hex.slice(p, p + 2), 16) * alpha + bg[i] * (1 - alpha))).join(", ") + ")";
+}
+
+function fishingGradient() {
+  return "linear-gradient(90deg, " + FISHING_PALETTE.map((_, i) => {
+    const color = fishingLegendColor(i);
+    return color + " " + (i * 100 / 6).toFixed(3) + "%, " + color + " " + ((i + 1) * 100 / 6).toFixed(3) + "%";
+  }).join(", ") + ")";
+}
+
+function updateFishingLegend(max, scope, fixedMonthly = false) {
+  document.querySelector("#legend-max").textContent = Math.round(max).toLocaleString("zh-TW");
+  document.querySelector("#legend-fishing-unit").textContent = scope + " · 每格累計小時";
+  const scale = document.querySelector("#legend-scale-end");
+  scale.firstChild.textContent = "多（";
+  scale.lastChild.textContent = fixedMonthly ? " 小時以上）" : " 小時）";
+  if (fixedMonthly) document.querySelector("#legend-max").textContent = "300";
+  const ramp = document.querySelector(".legend-ramp");
+  const mini = document.querySelector(".legend-mini-ramp");
+  if (ramp) ramp.style.background = fishingGradient();
+  if (mini) mini.style.background = fishingGradient();
+  document.querySelectorAll(".fishing-numeric-legend").forEach((grid) => {
+    grid.innerHTML = FISHING_PALETTE.map((_, i) =>
+      '<span title="' + fishingRange(i, max, fixedMonthly) + ' 小時／格"><i style="background:' +
+      fishingLegendColor(i) + '" aria-hidden="true"></i><b>' + fishingRange(i, max, fixedMonthly) + '</b></span>'
+    ).join("");
+  });
+}
+
+function addFishingCells(cells, max, scope, fixedMonthly = false) {
+  const g = fishing.grid_deg;
+  const added = [];
+  for (const [lon, lat, hours] of cells) {
+    if (hours <= 0) continue;
+    added.push(new FishingCell(lon, lat, hours, g, fishingColorIndex(hours, max, fixedMonthly), scope));
+  }
+  fishingLayer.setCells(added);
+}
+
+/* ---------- 播放路線時，依月份切換漁船作業 ---------- */
+function fishingMonthLabel(key) {
+  return Number(key.slice(0, 4)) + " 年 " + Number(key.slice(5, 7)) + " 月";
+}
+
+function ensureFishingPlaybackPanel() {
+  let panel = document.querySelector("#fishing-playback");
+  if (panel) return panel;
+  panel = document.createElement("div");
+  panel.id = "fishing-playback";
+  panel.className = "fishing-playback";
+  panel.hidden = true;
+  panel.innerHTML =
+    '<div class="fishing-playback-title"><strong id="fishing-playback-title"></strong>' +
+    '<span id="fishing-playback-source"></span></div>' +
+    '<div class="fishing-playback-details" id="fishing-playback-details">' +
+    '<div class="fishing-numeric-legend" aria-label="每格漁船作業小時"></div>' +
+    '<div class="fishing-playback-note">數字與顏色＝每格當月作業小時，不是船的數量</div>' +
+    '</div>';
+  document.querySelector("#map").appendChild(panel);
+  L.DomEvent.disableClickPropagation(panel);
+  L.DomEvent.disableScrollPropagation(panel);
+  return panel;
+}
+
+function monthsForFishingLabel(year) {
+  const months = periodMonths();
+  const m = months && months.length ? months[0] : 1;
+  return year + "-" + String(m).padStart(2, "0");
+}
+
+function startFishingPlayback(swimmers, followEntry) {
+  const months = periodMonths();
+  const years = state.year === "all" ? ["2017", "2018"] : [state.year];
+  const sequence = [];
+  years.forEach((year) => {
+    for (let m = 1; m <= 12; m += 1) {
+      const key = year + "-" + String(m).padStart(2, "0");
+      if (FISHING_YEARS.has(year) && (!months || months.includes(m)) && fishing.months[key]) sequence.push(key);
+    }
+  });
+  fishingPlayback = {
+    base: fishingBase,
+    swimmers,
+    followEntry: followEntry || (state.turtle !== "all" ? swimmers[0] : null),
+    sequence,
+    current: null,
+    monthLayers: new Map(),
+  };
+  const panel = ensureFishingPlaybackPanel();
+  panel.hidden = false;
+  updateFishingPlayback(0);
+}
+
+function replaceFishingLayers(layers) {
+  fishingLayer.setCells(layers);
+}
+
+function updateFishingPlayback(fraction) {
+  const pb = fishingPlayback;
+  if (!pb) return;
+  pb.lastFraction = fraction;
+  let key = null;
+  let title = "";
+  let source = "";
+  if (pb.followEntry) {
+    const entry = pb.followEntry;
+    const seg = entry.seg || [];
+    if (seg.length) {
+      const sample = sampleArc(entry.table, fraction);
+      const sub = seg.length <= 2 ? 1 : seg.length > 180 ? 2 : seg.length > 80 ? 3 : 4;
+      const dayIndex = fraction >= 1 ? seg.length - 1 : Math.min(seg.length - 1, Math.floor(sample.index / sub));
+      const date = seg[dayIndex][0];
+      key = date.slice(0, 7);
+      source = "跟隨 " + entry.ind.name;
+    }
+  } else if (pb.sequence.length) {
+    const i = Math.min(pb.sequence.length - 1, Math.floor(Math.max(0, fraction) * pb.sequence.length));
+    key = pb.sequence[i];
+    source = "各海龜時間不同，漁船資料依月份播放";
+  } else {
+    // 沒有漁船資料的年份不編造正在播放的月份；有選單一月份時才顯示該月。
+    key = monthsForFishingLabel(state.year);
+  }
+  if (!key) return;
+  const enabled = fishingAvailable && fishingWanted;
+  const renderKey = key + "|" + enabled;
+  if (pb.current === renderKey) return;
+  const previousMonth = pb.current ? pb.current.split("|")[0] : null;
+  pb.current = renderKey;
+  const panel = ensureFishingPlaybackPanel();
+  const details = document.querySelector("#fishing-playback-details");
+  const note = panel.querySelector(".fishing-playback-note");
+  const hasMonth = FISHING_YEARS.has(key.slice(0, 4)) && fishing.months[key];
+
+  if (!fishingAvailable) {
+    let label = fishingMonthLabel(key);
+    if (!pb.followEntry) {
+      const selected = periodMonths();
+      if (!selected || selected.length !== 1) label = periodLabel();
+    }
+    title = label + "：沒有漁船資料";
+    source = "橘虛線只用 2017–2018 年的位置比對";
+    details.hidden = true;
+    return setPanel();
+  }
+  if (!enabled) {
+    title = fishingMonthLabel(key) + "：漁船作業已關閉";
+    details.hidden = true;
+    // 關閉期間若月份改變，下一次開啟時要重畫。
+    pb.needsRefresh = true;
+    return setPanel();
+  }
+  details.hidden = false;
+
+  if (hasMonth) {
+    title = "漁船作業｜" + fishingMonthLabel(key);
+    if (previousMonth !== key || pb.needsRefresh) {
+      const cached = pb.monthLayers.get(key);
+      if (cached) {
+        fishingLayer.setCells(cached);
+      } else {
+        addFishingCells(fishing.months[key], 300, fishingMonthLabel(key), true);
+        // 只保留最近幾個月份，避免手機占用太多記憶體。
+        pb.monthLayers.set(key, fishingLayer.getLayers());
+        if (pb.monthLayers.size > 3) pb.monthLayers.delete(pb.monthLayers.keys().next().value);
+      }
+    }
+    const cells = fishing.months[key];
+    let max = 0;
+    cells.forEach((c) => { if (c[2] > max) max = c[2]; });
+    updateFishingLegend(max, fishingMonthLabel(key), true);
+    note.textContent = "數字與顏色＝每格當月作業小時，不是船的數量";
+  } else {
+    title = fishingMonthLabel(key) + "：沒有漁船資料";
+    source = "參考用：" + pb.base.scope;
+    if (previousMonth !== key || pb.needsRefresh) {
+      replaceFishingLayers(pb.base.layers);
+    }
+    updateFishingLegend(pb.base.max, "參考用：" + pb.base.scope, false);
+    note.textContent = "參考用的每格累計小時，不是這個月的資料";
+  }
+  pb.needsRefresh = false;
+
+  function setPanel() {
+    panel.dataset.month = key;
+    document.querySelector("#fishing-playback-title").textContent = title;
+    document.querySelector("#fishing-playback-source").textContent = source;
+    panel.classList.toggle("is-reference", !hasMonth);
+    positionFishingPlayback(true);
+  }
+  setPanel();
+}
+
+function positionFishingPlayback(force = false) {
+  if (!fishingPlayback) return;
+  const pb = fishingPlayback;
+  const now = performance.now();
+  if (!force && pb.positionAt && now - pb.positionAt < 300) return;
+  pb.positionAt = now;
+  const panel = document.querySelector("#fishing-playback");
+  const mapEl = document.querySelector("#map");
+  if (!panel || panel.hidden) return;
+
+  if (window.innerWidth < 980) {
+    if (!force && !panel.style.left) return;
+    ["left", "right", "top", "bottom", "width", "maxWidth"].forEach((prop) => { panel.style[prop] = ""; });
+    const offset = Math.ceil(panel.offsetHeight + 7) + "px";
+    if (document.body.style.getPropertyValue("--fishing-playback-offset") !== offset) {
+      document.body.style.setProperty("--fishing-playback-offset", offset);
+    }
+    return;
+  }
+
+  const m = mapEl.getBoundingClientRect();
+  const obstacles = [];
+  const selectors = ["#controls", "#info-card", ".legend", "#follow-hud", "#turtle-dock", ".hud-icons", ".leaflet-control-zoom", "#view-status", "#fishing-note", "#empty-state"];
+  for (const selector of selectors) {
+    for (const el of document.querySelectorAll(selector)) {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (el.hidden || cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0 || r.width < 2 || r.height < 2) continue;
+      if (r.bottom <= m.top || r.top >= m.bottom) continue;
+      obstacles.push({ left: r.left - m.left, right: r.right - m.left, top: r.top - m.top, bottom: r.bottom - m.top });
+    }
+  }
+  const W = m.width, H = m.height;
+  const card = document.querySelector("#info-card");
+  const cardRect = card && !card.hidden ? card.getBoundingClientRect() : null;
+  const right = cardRect && cardRect.width > 0 ? Math.min(W - 16, cardRect.left - m.left - 12) : W - 16;
+  const width = Math.min(400, W - 28);
+  const h = panel.offsetHeight || 76;
+  const xs = [right - width, 16, (W - width) / 2, W - width - 16];
+  const ys = [H - h - 90, H - h - 150, 166, 16, H - h - 16];
+  for (const o of obstacles) {
+    ys.push(o.top - h - 10, o.bottom + 10);
+    xs.push(o.right + 10);
+  }
+  let best = null;
+  // 優先放在地圖下方、資料卡左側的空位。
+  const preferred = [];
+  for (const x of xs) {
+    for (const y of ys) {
+      if (x < 8 || y < 8 || x + width > W - 8 || y + h > H - 8) continue;
+      let overlap = 0;
+      for (const o of obstacles) {
+        const ow = Math.min(x + width + 5, o.right) - Math.max(x - 5, o.left);
+        const oh = Math.min(y + h + 5, o.bottom) - Math.max(y - 5, o.top);
+        if (ow > 0 && oh > 0) overlap += ow * oh;
+      }
+      const targetX = right - width;
+      const targetY = H - h - 90;
+      const distance = Math.abs(x - targetX) * 0.7 + Math.abs(y - targetY);
+      preferred.push({ x, y, score: overlap * 100 + distance });
+    }
+  }
+  for (const c of preferred) if (!best || c.score < best.score) best = c;
+  if (best) {
+    panel.style.left = Math.round(best.x) + "px";
+    panel.style.top = Math.round(best.y) + "px";
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
+    panel.style.width = width + "px";
+    panel.style.maxWidth = "none";
+  }
+}
+
+function stopFishingPlayback() {
+  if (!fishingPlayback) return;
+  const pb = fishingPlayback;
+  fishingPlayback = null;
+  if (pb.base && fishingBase === pb.base) {
+    replaceFishingLayers(pb.base.layers);
+    updateFishingLegend(pb.base.max, pb.base.scope, false);
+  }
+  const panel = document.querySelector("#fishing-playback");
+  if (panel) panel.hidden = true;
 }
 
 /* 在漁船作業比較多的地方放幾艘裝飾小船。小船只是裝飾，不代表船的數量。 */
@@ -264,6 +731,9 @@ function decorateBoats(cells, g) {
   });
 }
 
+let fishingBase = null;
+let fishingPlayback = null;
+
 function renderFishing() {
   fishingLayer.clearLayers();
   boatLayer.clearLayers();
@@ -279,20 +749,10 @@ function renderFishing() {
   fishingNote.hidden = true;
   fishingNote.textContent = "";
   const max = result.cells.reduce((m, c) => Math.max(m, c[2]), 0);
-  const g = fishing.grid_deg;
-  result.cells.forEach(([lon, lat, hours]) => {
-    if (hours <= 0) return;
-    const tip = `${result.scope}<br>漁船作業：${Math.round(hours).toLocaleString("zh-TW")} 小時（累計）`;
-    L.rectangle([[lat, lon], [lat + g, lon + g]], {
-      stroke: false,
-      fillColor: fishingColor(hours, max),
-      fillOpacity: window.innerWidth < 980 ? 0.42 : 0.07,
-      renderer: canvasRenderer,
-    }).bindTooltip(tip, { sticky: true, className: "turtle-tip" }).addTo(fishingLayer);
-  });
-  decorateBoats(result.cells, g);
-  document.querySelector("#legend-max").textContent = Math.round(max).toLocaleString("zh-TW");
-  document.querySelector("#legend-fishing-unit").textContent = `${result.scope} · 每格累計小時`;
+  addFishingCells(result.cells, max, result.scope);
+  fishingBase = { layers: fishingLayer.getLayers(), max, scope: result.scope };
+  decorateBoats(result.cells, fishing.grid_deg);
+  updateFishingLegend(max, result.scope);
   return { available: true, scope: result.scope };
 }
 
@@ -862,6 +1322,7 @@ function setStaticRoutesDimmed(dimmed) {
 }
 
 function stopAnimation() {
+  stopFishingPlayback();
   animToken += 1;
   animState.paused = false;
   animState.progress = 0;
@@ -869,7 +1330,7 @@ function stopAnimation() {
   if (hud) {
     hud.classList.remove("is-on", "is-paused");
     const fill = hud.querySelector(".hud-progress-fill");
-    if (fill) fill.style.width = "0%";
+    if (fill) setPlaybackProgress(fill, 0);
   }
   document.body.dataset.follow = "off";
   document.body.dataset.animation = "idle";
@@ -1075,6 +1536,61 @@ function centerMobileSelectedTurtle() {
   map.panBy([p.x - targetX, p.y - targetY], { animate: false });
 }
 
+function makeMarkerSubpixel(marker) {
+  let lastZ = null;
+  marker._setPos = function (point) {
+    if (this._icon) L.DomUtil.setPosition(this._icon, point);
+    if (this._shadow) L.DomUtil.setPosition(this._shadow, point);
+    this._zIndex = point.y + this.options.zIndexOffset;
+    const z = Math.round(this._zIndex);
+    if (this._icon && z !== lastZ) {
+      this._icon.style.zIndex = String(z);
+      lastZ = z;
+    }
+  };
+  marker.update = function () {
+    if (this._icon && this._map) this._setPos(this._map.latLngToLayerPoint(this._latlng));
+  };
+  marker.update();
+}
+
+function setPlaybackProgress(fill, fraction) {
+  if (!fill) return;
+  if (fill.dataset.smooth !== "true") {
+    fill.style.width = "100%";
+    fill.dataset.smooth = "true";
+  }
+  fill.style.transform = "scaleX(" + fraction.toFixed(5) + ")";
+}
+
+// 跟隨鏡頭只平移地圖，接近預先繪製的邊界時才重畫圖層。
+function panFollowCamera(center, zoom) {
+  if (map.getZoom() !== zoom) {
+    map.setView(center, zoom, { animate: false });
+    return;
+  }
+  const pane = map.getPane("mapPane");
+  const current = map.project(center, zoom);
+  const size = map.getSize();
+  const panePos = L.DomUtil.getPosition(pane);
+  const origin = map.getPixelOrigin();
+  const x = size.x / 2 - (current.x - origin.x);
+  const y = size.y / 2 - (current.y - origin.y);
+  if (Math.abs(x - panePos.x) < 0.001 && Math.abs(y - panePos.y) < 0.001) return;
+  L.DomUtil.setPosition(pane, L.point(x, y));
+  map._lastCenter = L.latLng(center);
+  map.fire("move");
+
+  const topLeft = map.containerPointToLayerPoint([0, 0]);
+  const renderer = canvasRenderer._bounds ? canvasRenderer : svgRenderer;
+  const b = renderer._bounds;
+  if (!b || topLeft.x < b.min.x + 8 || topLeft.y < b.min.y + 8 ||
+      topLeft.x + size.x > b.max.x - 8 || topLeft.y + size.y > b.max.y - 8) {
+    map.fire("moveend");
+    map._lastCenter = L.latLng(center);
+  }
+}
+
 function animateRoutes(animations) {
   stopAnimation();
   if (reduceMotion.matches || !animations.length || !map.hasLayer(routeLayer)) return;
@@ -1092,7 +1608,7 @@ function animateRoutes(animations) {
   const swimmers = [];
   let followEntry = null;
 
-  animations.forEach(({ ind, latlngs }) => {
+  animations.forEach(({ ind, latlngs, seg }) => {
     const smoothed = smoothPath(latlngs);
     const table = buildArcTable(smoothed);
     const look = lookOf.get(ind.id);
@@ -1141,6 +1657,7 @@ function animateRoutes(animations) {
     const initAngle = headingDeg(table.pts[0], initAhead) ?? 0;
     const entry = {
       ind,
+      seg,
       swimmer,
       table,
       trailCasing,
@@ -1148,6 +1665,8 @@ function animateRoutes(animations) {
       angle: initAngle,
       phase: Math.random() * Math.PI * 2,
     };
+    makeMarkerSubpixel(swimmer);
+    entry.rotation = swimmer.getElement()?.querySelector(".swimmer-rot") || null;
     swimmers.push(entry);
     if (follow && follow.ind.id === ind.id) followEntry = entry;
   });
@@ -1176,6 +1695,7 @@ function animateRoutes(animations) {
       zIndexOffset: 400,
     }).addTo(routeLayer);
     diver._isFollowDiver = true;
+    makeMarkerSubpixel(diver);
     diverPos = [startPt[0], startPt[1]];
   } else {
     const count = swimmers.length;
@@ -1200,6 +1720,7 @@ function animateRoutes(animations) {
     diver.setLatLng(diverPos);
   };
 
+  startFishingPlayback(swimmers, followEntry);
   let elapsedMs = 0;
   let lastTs = performance.now();
   const hudFill = document.querySelector("#follow-hud .hud-progress-fill");
@@ -1222,7 +1743,7 @@ function animateRoutes(animations) {
         const el = entry.swimmer.getElement();
         if (el) {
           el.style.opacity = String(1 - ease);
-          const rot = el.querySelector(".swimmer-rot");
+          const rot = entry.rotation && entry.rotation.parentNode ? entry.rotation : el.querySelector(".swimmer-rot");
           if (rot) {
             const ang = lerpAngle(startAngles[idx], 0, ease);
             rot.style.transform = `rotate(${ang.toFixed(1)}deg)`;
@@ -1264,6 +1785,7 @@ function animateRoutes(animations) {
         spreadMarkers();
         animFrame = null;
         document.body.dataset.animation = "done";
+      stopFishingPlayback();
         setFollowHud(false, "", false);
         setFollowFishingHidden(false);
         if (followEntry) {
@@ -1274,9 +1796,13 @@ function animateRoutes(animations) {
     animFrame = requestAnimationFrame(settleStep);
   };
 
+  let followOffset = followEntry ? mobileFollowOffsetY() : 0;
+  let smoothFollowOffset = followOffset;
+  let followOffsetAt = -Infinity;
   const step = (now) => {
     if (token !== animToken) return;
-    const rawDt = Math.min(80, Math.max(0, now - lastTs));
+    // 保留慢速畫格實際經過的時間；切到背景後回來則限制單次跳動。
+    const rawDt = Math.min(250, Math.max(0, now - lastTs));
     lastTs = now;
     if (!animState.paused) {
       elapsedMs += rawDt * animState.speed;
@@ -1285,7 +1811,9 @@ function animateRoutes(animations) {
     const t = Math.min(1, elapsedMs / baseDuration);
     animState.progress = t;
     const eased = smoothCruise(t);
-    if (hudFill) hudFill.style.width = `${(t * 100).toFixed(1)}%`;
+    updateFishingPlayback(eased);
+    positionFishingPlayback(false);
+    setPlaybackProgress(hudFill, t);
 
     // 先更新跟隨鏡頭（平滑阻尼），再算螢幕座標的朝向角
     if (followEntry && dtSec > 0) {
@@ -1296,20 +1824,22 @@ function animateRoutes(animations) {
       const camAlpha = 1 - Math.exp(-4.2 * dtSec);
       camLat += (aimLat - camLat) * camAlpha;
       camLng += (aimLng - camLng) * camAlpha;
-      const dy = mobileFollowOffsetY();
-      if (dy !== 0) {
-        const pt = map.project([camLat, camLng], followZoom);
-        const shifted = map.unproject([pt.x, pt.y + dy], followZoom);
-        map.setView(shifted, followZoom, { animate: false });
-      } else {
-        map.setView([camLat, camLng], followZoom, { animate: false });
+      if (now - followOffsetAt >= 400) {
+        followOffset = mobileFollowOffsetY();
+        followOffsetAt = now;
       }
+      smoothFollowOffset += (followOffset - smoothFollowOffset) * (1 - Math.exp(-10 * dtSec));
+      const pt = map.project([camLat, camLng], followZoom);
+      const shifted = map.unproject([pt.x, pt.y + smoothFollowOffset], followZoom);
+      panFollowCamera([shifted.lat, shifted.lng], followZoom);
     }
 
     swimmers.forEach((entry) => {
       const here = sampleArc(entry.table, eased).point;
       const ahead = sampleArc(entry.table, Math.min(1, eased + 0.016)).point;
       const behind = sampleArc(entry.table, Math.max(0, eased - 0.012)).point;
+      if (entry.lastFraction === eased) return;
+      entry.lastFraction = eased;
       entry.swimmer.setLatLng(here);
       const trailPts = trailUpTo(entry.table, eased);
       entry.trailCasing.setLatLngs(trailPts);
@@ -1340,6 +1870,7 @@ function animateRoutes(animations) {
     if (t < 1) {
       animFrame = requestAnimationFrame(step);
     } else {
+      if (followEntry) map.fire("moveend");
       runSettle();
     }
   };
@@ -1358,6 +1889,7 @@ let fishingWanted = true;
 
 
 function render({ fit = true, animate = true } = {}) {
+  stopFishingPlayback();
   const fishingInfo = renderFishing();
   const { bounds, shown, animations } = renderRoutes();
   lastAnimations = animations;
@@ -2027,6 +2559,13 @@ function syncFishingControl() {
 }
 
 function updateFishingCopy() {
+  if (typeof fishingPlayback !== "undefined" && fishingPlayback) {
+    const last = fishingPlayback.lastFraction || 0;
+    if (fishingPlayback.current) {
+      const enabledNow = fishingAvailable && fishingWanted;
+      if (!fishingPlayback.current.endsWith("|" + enabledNow)) updateFishingPlayback(last);
+    }
+  }
   const legendFishing = document.querySelector("#legend-fishing");
   const closeView = false;
   const shown = fishingAvailable && fishingWanted && !closeView;

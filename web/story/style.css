@@ -9,16 +9,26 @@
   --coral: #e06143;
   --crimson: #c73c2e;
   --hair: rgba(214, 230, 244, 0.14);
-  --serif: "Fraunces", "Noto Serif CJK TC", "Source Han Serif TC", Georgia, serif;
-  --sans: "Space Grotesk", "Noto Sans CJK TC", "PingFang TC", system-ui, -apple-system, sans-serif;
-  --mono: "Space Grotesk", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+/* 全站共用字型與粗細 */
+:root {
+  --font-sans: "Noto Sans TC", "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: 400;
+  --font-subhead: 600;
+  --font-heading: 700;
+}
+body { font-family: var(--font-sans); font-weight: var(--font-body); }
+button, input, select, textarea, code, kbd, pre, samp { font-family: var(--font-sans); }
+h1, h2 { font-weight: var(--font-heading); }
+h3, h4, h5, h6, b, strong, th, summary { font-weight: var(--font-subhead); }
+
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--sans);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
@@ -38,7 +48,7 @@ html, body {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10;
   background: transparent;
 }
-.leaflet-container { background: transparent !important; font-family: var(--sans); }
+.leaflet-container { background: transparent !important; font-family: var(--font-sans); }
 .leaflet-control-attribution, .leaflet-control-zoom { display: none !important; }
 
 #ocean-webgl {
@@ -85,7 +95,7 @@ body[data-mood="doc-wide"] #mood-veil {
 }
 .hud-id {
   display: flex; align-items: center; gap: 5px;
-  font-weight: 600; color: var(--ink);
+  font-weight: var(--font-subhead); color: var(--ink);
   white-space: nowrap;
 }
 .hud-dot {
@@ -93,11 +103,11 @@ body[data-mood="doc-wide"] #mood-veil {
   background: var(--cyan); box-shadow: 0 0 8px rgba(95,211,201,0.7);
 }
 .hud-latin {
-  font-style: italic; font-weight: 400; color: var(--ink-mute);
+  font-style: italic; font-weight: var(--font-body); color: var(--ink-mute);
   font-size: 10px; letter-spacing: 0.01em;
 }
 .hud-date {
-  font-family: var(--mono); font-weight: 600; font-size: 12.5px;
+  font-family: var(--font-sans); font-weight: var(--font-subhead); font-size: 12.5px;
   color: var(--ink); font-variant-numeric: tabular-nums;
 }
 .hud-actions {
@@ -108,7 +118,7 @@ body[data-mood="doc-wide"] #mood-veil {
   padding: 3px 8px; border-radius: 999px;
   border: 1px solid rgba(184, 200, 214, 0.32);
   background: rgba(8, 22, 36, 0.78);
-  color: var(--ink); font-size: 10.5px; font-family: var(--sans);
+  color: var(--ink); font-size: 10.5px; font-family: var(--font-sans);
   cursor: pointer; transition: background 0.2s, border-color 0.2s;
   white-space: nowrap;
 }
@@ -119,7 +129,7 @@ body[data-mood="doc-wide"] #mood-veil {
 }
 .btn-hud-ico { font-size: 9px; }
 .hud-step {
-  font-family: var(--mono); font-size: 10.5px; color: var(--ink-mute);
+  font-family: var(--font-sans); font-size: 10.5px; color: var(--ink-mute);
   font-variant-numeric: tabular-nums;
 }
 .hud-track {
@@ -157,7 +167,7 @@ body[data-mood="doc-wide"] #mood-veil {
 .north-arrow { display: flex; align-items: center; }
 .scale-bar { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .scale-label {
-  font-family: var(--mono); font-size: 9.5px; color: var(--ink-soft);
+  font-family: var(--font-sans); font-size: 9.5px; color: var(--ink-soft);
   line-height: 1; font-variant-numeric: tabular-nums;
 }
 .scale-rule {
@@ -218,18 +228,18 @@ body[data-mood="doc-wide"] #mood-veil {
 }
 .cbar-ticks {
   display: flex; justify-content: space-between;
-  margin-top: 3px; font-family: var(--mono); font-size: 9px;
+  margin-top: 3px; font-family: var(--font-sans); font-size: 9px;
   color: var(--ink-mute); font-variant-numeric: tabular-nums;
 }
-.tick-p75 { color: #f5b971; font-weight: 600; }
+.tick-p75 { color: #f5b971; font-weight: var(--font-subhead); }
 
 /* Map geographic place labels */
 .geo-label {
   pointer-events: none;
   white-space: nowrap;
-  font-family: var(--sans);
+  font-family: var(--font-sans);
   font-size: 10.5px;
-  font-weight: 500;
+  font-weight: var(--font-body);
   letter-spacing: 0.12em;
   color: rgba(206, 223, 238, 0.72);
   text-shadow: 0 1px 4px rgba(3, 10, 18, 0.95);
@@ -317,11 +327,11 @@ body[data-mood="doc-wide"] #mood-veil {
 
 .eyebrow {
   font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--cyan); font-weight: 600; margin-bottom: 6px;
+  color: var(--cyan); font-weight: var(--font-subhead); margin-bottom: 6px;
 }
 .eyebrow-red { color: #f08064; }
 .ed-head {
-  font-family: var(--serif); font-size: 24px; font-weight: 600;
+  font-family: var(--font-sans); font-size: 24px; font-weight: var(--font-subhead);
   line-height: 1.24; color: var(--ink); margin-bottom: 6px;
 }
 .ed-body {
@@ -375,7 +385,7 @@ body[data-mood="doc-wide"] #mood-veil {
 }
 .hero-inner { padding-top: 12px; }
 .hero-title {
-  font-family: var(--serif); font-size: 42px; font-weight: 700;
+  font-family: var(--font-sans); font-size: 42px; font-weight: var(--font-heading);
   line-height: 1.08; letter-spacing: -0.015em;
   color: var(--ink); margin-bottom: 10px;
 }
@@ -388,7 +398,7 @@ body[data-mood="doc-wide"] #mood-veil {
 }
 .scroll-cue {
   display: inline-flex; align-items: center; gap: 8px;
-  font-size: 12px; color: var(--cyan); font-weight: 500;
+  font-size: 12px; color: var(--cyan); font-weight: var(--font-body);
 }
 .cue-line { width: 22px; height: 1.5px; background: var(--cyan); }
 .photo-credit {
@@ -408,17 +418,17 @@ body[data-mood="doc-wide"] #mood-veil {
   display: flex; align-items: baseline; gap: 5px; margin-bottom: 2px;
 }
 .stat-num {
-  font-family: var(--serif); font-size: 56px; font-weight: 700;
+  font-family: var(--font-sans); font-size: 56px; font-weight: var(--font-subhead);
   line-height: 0.98; color: var(--ink); font-variant-numeric: tabular-nums;
 }
-.stat-unit { font-size: 18px; color: var(--cyan); font-weight: 600; }
+.stat-unit { font-size: 18px; color: var(--cyan); font-weight: var(--font-subhead); }
 
 /* Ch 03: Split Date Banner */
 .first-row {
   display: flex; align-items: flex-start; gap: 14px;
 }
 .date-stamp {
-  font-family: var(--serif); font-size: 46px; font-weight: 700;
+  font-family: var(--font-sans); font-size: 46px; font-weight: var(--font-subhead);
   line-height: 0.95; color: var(--amber); flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -435,13 +445,13 @@ body[data-mood="doc-wide"] #mood-veil {
   display: flex; align-items: baseline; gap: 10px;
 }
 .climax-num {
-  font-family: var(--serif); font-size: 52px; font-weight: 700;
+  font-family: var(--font-sans); font-size: 52px; font-weight: var(--font-subhead);
   line-height: 0.94; color: #ef7c63; font-variant-numeric: tabular-nums;
 }
 .climax-meta { display: flex; flex-direction: column; gap: 2px; }
-.climax-unit { font-size: 17px; font-weight: 600; color: var(--ink); }
+.climax-unit { font-size: 17px; font-weight: var(--font-subhead); color: var(--ink); }
 .climax-dates {
-  font-family: var(--mono); font-size: 11px; color: var(--ink-soft);
+  font-family: var(--font-sans); font-size: 11px; color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
 .streak-ticks {
@@ -468,7 +478,7 @@ body[data-mood="doc-wide"] #mood-veil {
 }
 .sum-col { display: flex; flex-direction: column; }
 .sum-big {
-  font-family: var(--serif); font-size: 46px; font-weight: 700;
+  font-family: var(--font-sans); font-size: 46px; font-weight: var(--font-subhead);
   line-height: 1; font-variant-numeric: tabular-nums;
 }
 .sum-red { color: #ef7c63; }
@@ -506,7 +516,7 @@ body[data-mood="doc-wide"] #mood-veil {
   padding: 20px 0;
 }
 .caveat-title {
-  font-family: var(--serif); font-size: 26px; font-weight: 600;
+  font-family: var(--font-sans); font-size: 26px; font-weight: var(--font-subhead);
   color: var(--ink); margin-bottom: 14px;
 }
 .caveat-list {
@@ -519,7 +529,7 @@ body[data-mood="doc-wide"] #mood-veil {
 .caveat-list li {
   font-size: 13px; line-height: 1.62; color: var(--ink-soft);
 }
-.caveat-list strong { color: var(--ink); font-weight: 600; }
+.caveat-list strong { color: var(--ink); font-weight: var(--font-subhead); }
 
 .btn-methods {
   width: 100%;
@@ -528,7 +538,7 @@ body[data-mood="doc-wide"] #mood-veil {
   background: rgba(95, 211, 201, 0.10);
   border: 1px solid rgba(95, 211, 201, 0.38);
   color: var(--ink); text-align: left; cursor: pointer;
-  font-family: var(--sans); font-size: 13px; font-weight: 600;
+  font-family: var(--font-sans); font-size: 13px; font-weight: var(--font-subhead);
   transition: background 0.2s, border-color 0.2s;
 }
 .btn-methods:hover {
@@ -536,7 +546,7 @@ body[data-mood="doc-wide"] #mood-veil {
   border-color: rgba(95, 211, 201, 0.65);
 }
 .btn-methods-sub {
-  font-size: 11px; font-weight: 400; color: var(--cyan);
+  font-size: 11px; font-weight: var(--font-body); color: var(--cyan);
 }
 
 /* Ch 07: Pacific 12 Turtles */
@@ -546,7 +556,7 @@ body[data-mood="doc-wide"] #mood-veil {
   margin: 12px 0 14px;
 }
 .t-chip {
-  font-family: var(--mono); font-size: 10.5px; color: var(--ink-soft);
+  font-family: var(--font-sans); font-size: 10.5px; color: var(--ink-soft);
   padding: 3px 8px; border-radius: 999px;
   border: 1px solid rgba(184, 200, 214, 0.24);
   background: rgba(5, 17, 28, 0.72);
@@ -557,7 +567,7 @@ body[data-mood="doc-wide"] #mood-veil {
   padding: 7px 14px; border-radius: 999px;
   background: rgba(5, 17, 28, 0.76);
   border: 1px solid rgba(95, 211, 201, 0.45);
-  color: var(--ink); font-family: var(--sans); font-size: 12px;
+  color: var(--ink); font-family: var(--font-sans); font-size: 12px;
   cursor: pointer;
 }
 .end-src { font-size: 10px; color: var(--ink-mute); }
@@ -586,7 +596,7 @@ body[data-mood="doc-wide"] #mood-veil {
   border-bottom: 1px solid var(--hair);
 }
 .modal-head h2 {
-  font-family: var(--serif); font-size: 20px; color: var(--ink);
+  font-family: var(--font-sans); font-size: 20px; color: var(--ink);
 }
 .btn-close {
   background: rgba(255,255,255,0.06); border: 1px solid var(--hair);
@@ -599,7 +609,7 @@ body[data-mood="doc-wide"] #mood-veil {
   display: flex; flex-direction: column; gap: 14px;
 }
 .m-block h3 {
-  font-size: 13px; font-weight: 600; color: var(--cyan);
+  font-size: 13px; font-weight: var(--font-subhead); color: var(--cyan);
   margin-bottom: 5px;
 }
 .m-block p, .m-block li {
@@ -608,7 +618,7 @@ body[data-mood="doc-wide"] #mood-veil {
 .m-block p + p { margin-top: 5px; }
 .m-block ul { padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
 .m-block code {
-  font-family: var(--mono); font-size: 11px;
+  font-family: var(--font-sans); font-size: 11px;
   background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px;
   color: var(--ink);
 }
@@ -661,7 +671,21 @@ a.btn-home {
   justify-content: center;
   min-height: 36px;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: var(--font-subhead);
   border-color: rgba(95, 211, 201, 0.9);
 }
 a.btn-home:focus-visible { outline: 2px solid #e6edf3; outline-offset: 2px; }
+
+
+/* 全站字型統一；包含地圖元件與 SVG 文字 */
+html body,
+html body *,
+html body *::before,
+html body *::after {
+  font-family: var(--font-sans) !important;
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+#caretta-map-el { will-change: transform; }

@@ -583,3 +583,258 @@ for (const [W, H] of [[390, 844], [375, 667], [360, 740]]) {
     } finally { await p.close(); }
   });
 }
+
+for (const [W, H] of [[390, 844], [1440, 900]]) {
+  const mobile = W < 980;
+  test((mobile ? "手機 " : "桌機 ") + W + "×" + H + "：地圖說明在開場之後、地圖之前，故事入口仍可用", async () => {
+    const p = await open(W, H, mobile);
+    try {
+      await p.goto();
+      await p.ev("stopAnimation(); render({fit:true, animate:false});");
+      const r = await p.ev((() => {
+        const hero = document.querySelector('.dive-cue').closest('header');
+        const guide = document.querySelector('.guide-card');
+        const mapEl = document.querySelector('#map');
+        const controls = document.querySelector('#controls');
+        const rect = el => { const b=el.getBoundingClientRect(); return {top:b.top+scrollY,bottom:b.bottom+scrollY,left:b.left,right:b.right}; };
+        return {
+          count:document.querySelectorAll('.guide-card').length,
+          next:!!(hero.nextElementSibling && hero.nextElementSibling.contains(guide)),
+          open:guide.querySelector('details').open,
+          text:guide.innerText,
+          hero:rect(hero),guide:rect(guide),map:rect(mapEl),controls:rect(controls),
+          sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,
+          story:document.querySelector('.oki-story-link').getAttribute('href')
+        };
+      }).toString().replace(/^/, '(').concat(')()'));
+      assert.equal(r.count, 1);
+      assert.equal(r.next, true, JSON.stringify(r));
+      assert.equal(r.open, true);
+      assert.match(r.text, /第一次來找海龜朋友/);
+      assert.ok(r.hero.bottom <= r.guide.top + 1 && r.guide.bottom <= r.map.top + 1, JSON.stringify(r));
+      assert.ok(r.controls.top >= r.map.top - 20 && r.controls.top < r.map.top + 160, JSON.stringify(r));
+      assert.ok(r.sw <= r.cw, JSON.stringify(r));
+
+      await p.ev("document.querySelector('.guide-card summary').click()");
+      assert.equal(await p.ev("document.querySelector('.guide-card details').open"), false);
+      await p.ev("document.querySelector('.guide-card summary').click()");
+      assert.equal(await p.ev("document.querySelector('.guide-card details').open"), true);
+
+      const story = await fetch(new URL(r.story, BASE));
+      assert.equal(story.status, 200);
+      assert.match(await story.text(), /<html/i);
+      const visible = await p.ev("(() => { const a=document.querySelector('.oki-story-link'); a.scrollIntoView({behavior:'instant',block:'center'}); const b=a.getBoundingClientRect(); const hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2); return {text:a.textContent,clickable:!!hit && a.contains(hit)}; })()");
+      assert.match(visible.text, /看 Oki-8 的故事/);
+      assert.equal(visible.clickable, true);
+      await p.ev("document.querySelector('.oki-story-link').click()");
+      let url = "";
+      for (let i=0;i<20;i++) {
+        await p.sleep(150);
+        url=await p.ev("location.href");
+        if (url.includes("/story/")) break;
+      }
+      assert.match(url, /\/story\//);
+      assert.deepEqual(p.errors, []);
+    } finally { await p.close(); }
+  });
+}
+
+for (const [W, H] of [[390, 844], [1440, 900]]) {
+  const mobile = W < 980;
+  test((mobile ? "手機 " : "桌機 ") + W + "×" + H + "：漁船格子清楚，播放時依月份與篩選更新", async () => {
+    const p = await open(W, H, mobile);
+    const call = (fn, ...args) => p.ev("(" + fn.toString() + ")(..." + JSON.stringify(args) + ")");
+    try {
+      await p.goto();
+      const setup = (year, turtle=null, period="all") => call((year,turtle,period) => {
+        stopAnimation();
+        state.year=year;
+        state.period=period;
+        state.turtle=turtle ? tracks.individuals.find(i=>i.name===turtle).id : "all";
+        buildMonthButtons();syncPressed();
+        render({fit:true,animate:false});
+        document.querySelector('#replay-btn').click();
+        animState.paused=true;
+        // 固定播放畫面，逐一檢查各月份。
+        if (animFrame) cancelAnimationFrame(animFrame);
+      },year,turtle,period);
+
+      const snapshot = () => call(() => {
+        const panel=document.querySelector('#fishing-playback');
+        const key=panel && panel.dataset.month;
+        const layers=fishingLayer.getLayers();
+        let valid=true;
+        if(fishingPlayback && key && fishing.months[key] && map.hasLayer(fishingLayer)){
+          const cells=fishing.months[key].filter(c=>c[2]>0);
+          valid=layers.length===cells.length && cells.every((c,i)=>{
+            const l=layers[i],b=l.getBounds();
+            return b.getWest()===c[0] && b.getSouth()===c[1] &&
+              l.options.fillColor===FISHING_PALETTE[fishingColorIndex(c[2],300,true)];
+          });
+        }
+        const overlap=(a,b)=>{
+          if(!a||!b)return false;
+          const ca=getComputedStyle(a),cb=getComputedStyle(b);
+          if(a.hidden||b.hidden||ca.display==='none'||cb.display==='none'||ca.visibility==='hidden'||cb.visibility==='hidden')return false;
+          const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();
+          if(!x.width||!y.width||!x.height||!y.height)return false;
+          return Math.min(x.right,y.right)-Math.max(x.left,y.left)>1 && Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1;
+        };
+        return {
+          key,text:panel?panel.innerText:'',hidden:!panel||panel.hidden,
+          valid,count:layers.length,visible:map.hasLayer(fishingLayer),
+          colors:[...panel.querySelectorAll('.fishing-numeric-legend b')].map(e=>e.textContent),
+          overlaps:['#info-card','.legend','#follow-hud','#turtle-dock'].filter(s=>panel&&!panel.hidden&&overlap(panel,document.querySelector(s)))
+        };
+      });
+
+      await setup("all");
+      let s=await snapshot();
+      assert.equal(s.key,"2017-01");
+      assert.equal(s.valid,true);
+      assert.match(s.text,/2017 年 1 月/);
+      assert.match(s.text,/不是船的數量/);
+      assert.deepEqual(s.colors,["0–5","5–15","15–40","40–100","100–300","300+"]);
+      await p.ev("updateFishingPlayback(0.75)");
+      s=await snapshot();
+      assert.equal(s.key,"2018-07");
+      assert.equal(s.valid,true);
+      assert.deepEqual(s.overlaps,[]);
+
+      await p.ev("document.querySelector('#toggle-fishing').click()");
+      assert.equal(await p.ev("map.hasLayer(fishingLayer)"),false);
+      await p.ev("updateFishingPlayback(0.8);document.querySelector('#toggle-fishing').click()");
+      s=await snapshot();
+      assert.equal(s.visible,true);
+      assert.equal(s.valid,true);
+      assert.equal(s.key,"2018-08");
+
+      for (const year of ["2017","2018"]) {
+        await setup(year);
+        for (const fraction of [0,0.5,0.999]) {
+          await p.ev("updateFishingPlayback("+fraction+")");
+          s=await snapshot();
+          assert.equal(s.key,year+"-"+String(Math.floor(fraction*12)+1).padStart(2,"0"));
+          assert.equal(s.valid,true);
+        }
+      }
+      await setup("all",null,"m8");
+      assert.deepEqual(await p.ev("fishingPlayback.sequence"),["2017-08","2018-08"]);
+
+      await setup("all","Oki-8");
+      const dates=await call(() => {
+        const out=[];
+        for(const f of [0,0.2,0.5,0.8,1]){
+          updateFishingPlayback(f);
+          positionFishingPlayback(true);
+          const e=fishingPlayback.followEntry;
+          const sub=e.seg.length<=2?1:e.seg.length>180?2:e.seg.length>80?3:4;
+          const idx=f>=1?e.seg.length-1:Math.min(e.seg.length-1,Math.floor(sampleArc(e.table,f).index/sub));
+          const panel=document.querySelector('#fishing-playback');
+          out.push({expected:e.seg[idx][0].slice(0,7),actual:panel.dataset.month,text:panel.innerText,reference:panel.classList.contains('is-reference'),restored:fishingLayer.getLayers()[0]===fishingBase.layers[0]});
+        }
+        return out;
+      });
+      for(const d of dates){
+        assert.equal(d.actual,d.expected);
+        if(d.actual<"2017-01"||d.actual>"2018-12"){
+          assert.equal(d.reference,true);
+          assert.equal(d.restored,true);
+          assert.match(d.text,/參考用/);
+        }else assert.match(d.text,/漁船作業｜2018/);
+      }
+      s=await snapshot();
+      assert.deepEqual(s.overlaps,[]);
+
+      for(const year of ["2015","2016","2019"]){
+        await setup(year);
+        const r=await p.ev("({visible:map.hasLayer(fishingLayer),text:document.querySelector('#fishing-playback')?.innerText||'',playing:!!fishingPlayback})");
+        assert.equal(r.visible,false);
+        if(r.playing){
+          assert.match(r.text,new RegExp(year));
+          assert.match(r.text,/沒有漁船資料/);
+        }
+      }
+
+      await setup("all");
+      await p.ev("stopAnimation()");
+      await p.sleep(700);
+      const restored=await call(() => {
+        const c=canvasRenderer._container;
+        const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        let strong=0;
+        for(let i=3;i<data.length;i+=4)if(data[i]>150)strong++;
+        const legend=document.querySelector('.legend');
+        if(!matchMedia('(min-width:980px)').matches) document.querySelector('#legend-toggle').click();
+        const items=[...document.querySelectorAll('#legend-fishing .fishing-numeric-legend > span')];
+        const legendOverflow=items.some(e=>{
+          const a=e.getBoundingClientRect(),b=e.querySelector('b').getBoundingClientRect();
+          return b.right>a.right+1;
+        });
+        return {
+          strong,count:fishingLayer.getLayers().length,
+          same:fishingLayer.getLayers()[0]===fishingBase.layers[0],
+          hidden:document.querySelector('#fishing-playback').hidden,
+          opacity:fishingLayer.getLayers()[0].options.fillOpacity,
+          items:items.length,legendOverflow,
+          canvasZ:Number(getComputedStyle(c).zIndex),
+          routeZ:[...map.getPane('overlayPane').querySelectorAll('svg')].map(e=>Number(getComputedStyle(e).zIndex)),
+          legendVisible:legend.getBoundingClientRect().width>0
+        };
+      });
+      assert.equal(restored.count,21622);
+      assert.equal(restored.same,true);
+      assert.equal(restored.hidden,true);
+      assert.ok(restored.strong>10000,JSON.stringify(restored));
+      assert.ok(restored.opacity>=0.7);
+      assert.equal(restored.items,6);
+      assert.equal(restored.legendVisible,true);
+      assert.equal(restored.legendOverflow,false);
+      assert.ok(restored.routeZ.length>0 && restored.routeZ.every(z=>z>restored.canvasZ));
+      assert.deepEqual(p.errors,[]);
+    } finally { await p.close(); }
+  });
+}
+
+test("手機 390×844：主站與故事頁使用相同字型及三級粗細", async () => {
+  const p = await open(390, 844, true);
+  try {
+    await p.goto();
+    for (const story of [false, true]) {
+      if (story) {
+        await p.ev("location.href=" + JSON.stringify(new URL("./story/", BASE).href));
+        for (let i=0;i<60;i++) {
+          await p.sleep(200);
+          try {
+            if (await p.ev("location.pathname.endsWith('/story/') && !!window.__setChapter")) break;
+          } catch (_) {}
+        }
+      }
+      const r=await p.ev("(() => { const families=new Set(),weights=new Set(),bad=[]; for(const e of document.querySelectorAll('body *')){ if(['SCRIPT','STYLE'].includes(e.tagName))continue; const text=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(''); if(!text)continue; const c=getComputedStyle(e); families.add(c.fontFamily);weights.add(c.fontWeight);if(!['400','600','700'].includes(c.fontWeight))bad.push(e.tagName+':'+text.slice(0,20)+':'+c.fontWeight); } return {families:[...families],weights:[...weights],bad,heading:getComputedStyle(document.querySelector('h1')).fontWeight,body:getComputedStyle(document.body).fontWeight,numeric:getComputedStyle(document.body).fontVariantNumeric}; })()");
+      assert.equal(r.families.length,1,JSON.stringify(r));
+      assert.match(r.families[0],/^"Noto Sans TC", "PingFang TC"/);
+      assert.deepEqual(r.bad,[]);
+      assert.equal(r.heading,"700");
+      assert.equal(r.body,"400");
+      assert.match(r.numeric,/tabular-nums/);
+    }
+    const story=await p.ev("(() => { __setChapter(2,true); __advanceFrame(16); const a=window.__storyState; __setChapter(2,false); for(let i=0;i<10;i++)__advanceFrame(50); return {a,b:window.__storyState,marker:!!document.getElementById('caretta-map-el')}; })()");
+    assert.equal(story.marker,true);
+    assert.equal(story.b.step,2);
+    assert.ok(story.b.head>0);
+    assert.deepEqual(p.errors,[]);
+  } finally { await p.close(); }
+});
+
+test("手機 390×844：跟隨海龜時鏡頭連續平移且海龜使用次像素位置", async () => {
+  const p=await open(390,844,true);
+  try {
+    await p.goto();
+    const r=await p.ev("(() => { stopAnimation(); state.year='all';state.period='all';state.turtle=tracks.individuals.find(i=>i.name==='Oki-8').id;buildMonthButtons();syncPressed();render({fit:true,animate:false});document.querySelector('#replay-btn').click();animState.paused=true;if(animFrame)cancelAnimationFrame(animFrame); let resets=0;const onReset=()=>resets++;map.on('viewreset',onReset);const start=map.getCenter();for(let i=1;i<=12;i++){const c=map.project(start,map.getZoom());const target=map.unproject([c.x+i*3.25,c.y+i*1.5],map.getZoom());panFollowCamera([target.lat,target.lng],map.getZoom());}map.off('viewreset',onReset);const moved=map.project(start,map.getZoom()).distanceTo(map.project(map.getCenter(),map.getZoom()));const swimmer=document.querySelector('.turtle-marker.is-swimmer');const el=fishingLayer._cells[0];map.setView([el.lat+el.g/2,el.lon+el.g/2],8,{animate:false});fishingLayer._hover({latlng:L.latLng(el.lat+el.g/2,el.lon+el.g/2),originalEvent:{target:canvasRenderer._container}});const tip=fishingLayer._tip?fishingLayer._tip.getContent():'';stopAnimation();return {resets,moved,transform:swimmer?swimmer.style.transform:'',tip}; })()");
+    assert.equal(r.resets,0,JSON.stringify(r));
+    assert.ok(r.moved>35 && r.moved<45,JSON.stringify(r));
+    assert.match(r.transform,/translate3d/);
+    assert.match(r.tip,/漁船作業/);
+    assert.deepEqual(p.errors,[]);
+  } finally { await p.close(); }
+});
