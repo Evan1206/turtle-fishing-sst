@@ -4,11 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>赤蠵龜 Oki-8（Caretta caretta）— 2018 東海遷徙與漁船作業空間重疊</title>
+  <link rel="icon" href="../turtle.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=20261231" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap" />
-  <link rel="stylesheet" href="style.css?v=20261231-33" />
+  <link rel="stylesheet" href="style.css?v=20261231-34" />
 </head>
 <body data-mood="doc-open" data-step="0">
 
@@ -24,6 +25,7 @@
   <!-- Top scientific HUD -->
   <header class="hud" role="banner">
     <div class="hud-row">
+      <a class="hud-home" href="../?v=20261231" aria-label="返回主網站">‹ 返回</a>
       <div class="hud-id">
         <span class="hud-dot"></span>
         <span>OKI-8</span>
@@ -94,7 +96,7 @@
       <div class="ch-inner hero-inner">
         <p class="eyebrow">2018.06.05 — 2019.01.09 · 日本沖永良部島</p>
         <h1 class="hero-title">赤蠵龜 Oki-8</h1>
-        <p class="hero-sub">日曆跨度 219 天（其中 217 天有定位紀錄），追蹤一隻在日本產卵的赤蠵龜（<em>Caretta caretta</em>），看牠和東海的漁船，有沒有在同一時間出現在同一片海。</p>
+        <p class="hero-sub">這是一隻在日本產卵的赤蠵龜（<em>Caretta caretta</em>）。我們追蹤了 219 天，其中 217 天記錄到牠的位置。牠和東海的漁船，有沒有同時出現在同一片海？</p>
         <div class="hero-footer-row">
           <div class="scroll-cue"><span class="cue-line"></span><span>往下滑，或點右上「自動播放」</span></div>
                   </div>
@@ -122,7 +124,7 @@
           <div class="date-stamp">7.19</div>
           <div class="first-text">
             <h2 class="ed-head">第一次游進漁船多的海域</h2>
-            <p class="ed-body">2018 年 7 月 19 日，牠游到東海北部，第一次進入當月漁船作業時數排在前 25% 的海域（每格每月 30.4 小時以上）。</p>
+            <p class="ed-body">2018 年 7 月 19 日，牠游到東海北部。這裡當月的漁船工作時間排在前 25%，每格每月至少 30.4 小時。這是牠第一次游進這樣的海域。</p>
           </div>
         </div>
       </div>
@@ -162,7 +164,7 @@
           </div>
         </div>
         <div class="matrix-wrap">
-          <div class="dot-matrix" id="dot-matrix" aria-label="2018 年有定位的 208 天，其中 49 天在漁船作業時數前 25% 的海域"></div>
+          <div class="dot-matrix" id="dot-matrix" role="img" aria-label="2018 年有定位的 208 天，其中 49 天在漁船作業時數前 25% 的海域"></div>
           <div class="matrix-cap">
             <span>一點＝1 天有定位（共 208 天）</span>
             <span>橘紅點＝49 天，分布在 17 個格子，分成 6 段連續</span>
@@ -174,7 +176,7 @@
     <!-- 06 · Caveats & Expandable Methods / Data Sources -->
     <section class="chapter ch-caveat" data-step="5">
       <div class="ch-inner caveat-inner">
-        <p class="eyebrow">06 · 研究限制與判讀須知</p>
+        <p class="eyebrow">06 · 看資料前要知道的事</p>
         <h2 class="caveat-title">看這份資料時要知道</h2>
         <ul class="caveat-list">
           <li><strong>只有一隻</strong>：12 隻裡的一隻，不能代表全部。</li>
@@ -192,7 +194,7 @@
     <!-- 07 · Pacific Context: All 12 Loggerheads -->
     <section class="chapter ch-end" data-step="6">
       <div class="ch-inner end-inner">
-        <p class="eyebrow">07 · 同研究追蹤個體</p>
+        <p class="eyebrow">07 · 其他 11 隻海龜</p>
         <h2 class="ed-head end-head">另外 11 隻赤蠵龜</h2>
         <p class="ed-body">同一個研究追蹤的 12 隻赤蠵龜，路線不太一樣：有的留在日本南方到東海一帶，其中 Oki-3 最北到北緯 34 度附近；也有幾隻向東游，進入北太平洋。</p>
         <div class="turtle-chips" id="turtle-chips"></div>
@@ -219,7 +221,7 @@
         </div>
         <button type="button" class="btn-close" id="btn-close-methods" aria-label="關閉方法說明">✕</button>
       </div>
-      <div class="modal-body">
+      <div class="modal-body" tabindex="0" role="region" aria-label="方法與資料來源內容">
         <div class="m-block">
           <h3>1. 海龜衛星追蹤資料（Movebank）</h3>
           <p><strong>研究名稱</strong>：Post-nesting migrations of loggerhead sea turtles nesting in Japan（物種：<em>Caretta caretta</em>，赤蠵龜）。</p>
@@ -254,6 +256,6 @@
   <script src="vendor/leaflet/leaflet.js?v=20261231"></script>
   <script src="exposure.js?v=20261231"></script>
   <script src="ocean-shader.js?v=20261231"></script>
-  <script src="story.js?v=20261231-33"></script>
+  <script src="story.js?v=20261231-34"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=33">
+    <link rel="stylesheet" href="./style.css?v=34">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -141,17 +141,17 @@
 
       <div class="hero-inner">
         <div class="hero-copy">
-          <p class="hero-kicker">北太平洋 · 日本蠵龜洄游紀錄</p>
+          <p class="hero-kicker">北太平洋 · 日本赤蠵龜洄游紀錄</p>
           <h1>尋找你的<br><span>海龜朋友</span></h1>
           <p class="hero-lead">
-            跟著 12 隻日本蠵龜 2015–2019 年的歷史洄游路線下水，標出牠們曾經過漁船活動較密集海域的航段。
+            跟著 12 隻日本赤蠵龜，看牠們在 2015–2019 年游過的路。地圖也標出牠們經過漁船較多海域的路段。
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#controls">下水找海龜</a>
             <a class="btn btn-ghost" href="#friends">認識 12 位朋友</a>
           </div>
           <ul class="hero-facts" aria-label="資料概覽">
-            <li><strong>12</strong><span>隻蠵龜</span></li>
+            <li><strong>12</strong><span>隻赤蠵龜</span></li>
             <li><strong>2015–2019</strong><span>約 3 年半</span></li>
             <li><strong>歷史快照</strong><span>不是即時追蹤</span></li>
           </ul>
@@ -226,11 +226,11 @@
             </article>
             <article>
               <h3>橘虛線：其他年份的位置比對</h3>
-              <p>2015、2016、2019 年沒有當年的漁船資料。橘虛線表示這段路位於 2017–2018 年漁船很多的地方，只用來比對位置，不代表當時漁船也在。</p>
+              <p>2015、2016、2019 年沒有當年的漁船資料。橘虛線是海龜游過的路段，該處在 2017–2018 年有很多漁船作業。它只用來比對位置，不代表當時也有漁船。</p>
             </article>
             <article>
               <h3>漁船作業格子與圖層開關</h3>
-              <p>背景每一格約 25 公里寬。顏色依序從黃色、橘色到紫色，代表漁船工作的累計時數由少到多。播放路線時，格子會顯示該月份的資料。小船只是裝飾，不代表船的數量。上方可以分別開關「海龜路線」「漁船很多的路段」「漁船作業」。</p>
+              <p>背景每一格約 25 公里寬。每種顏色代表多少小時，可以看地圖上的圖例。播放路線時，格子會顯示該月份的資料。小船只是裝飾，不代表船的數量。上方可以分別開關「海龜路線」「漁船很多的路段」「漁船作業」。</p>
             </article>
             <article>
               <h3>選時間、點海龜</h3>
@@ -252,7 +252,7 @@
           <li><span class="how-num">1</span><b>下水</b><p>按「下水找海龜」，地圖會畫出每隻海龜的歷史路線。</p></li>
           <li><span class="how-num">2</span><b>選時間</b><p>用「年份」和「月份」只看某一段時間的路線。</p></li>
           <li><span class="how-num">3</span><b>點一隻海龜</b><p>點地圖上的海龜，看牠去了哪裡、為什麼去那裡。</p></li>
-          <li><span class="how-num">4</span><b>對照漁船</b><p>黃、橘、紫色格子是 2017–2018 年的漁船作業，播放路線時會依月份變化。</p></li>
+          <li><span class="how-num">4</span><b>對照漁船</b><p>地圖上的方格是 2017–2018 年的漁船作業時間，播放路線時會依月份變化。</p></li>
         </ol>
       </div>
     </section>
@@ -428,6 +428,7 @@
               </div>
             </div>
 
+            <a class="map-exit-link" id="map-exit-link" href="#friends">往下看更多 ↓</a>
             <nav class="turtle-dock" id="turtle-dock" aria-label="選擇海龜朋友">
               <div class="turtle-dock-list" id="turtle-buttons"></div>
             </nav>
@@ -583,6 +584,6 @@
 
     <script src="./vendor/leaflet/leaflet.js"></script>
     <script src="./exposure.js?v=21"></script>
-    <script src="./app.js?v=33"></script>
+    <script src="./app.js?v=34"></script>
   </body>
 </html>

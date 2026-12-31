@@ -684,7 +684,7 @@ footer p { margin: 0; }
   box-shadow: 0 4px 12px rgb(8 80 110 / 22%);
 }
 .leaflet-control-zoom a { color: var(--ink) !important; background: #fffdf6 !important; }
-.leaflet-control-attribution { font-size: 10px; }
+.leaflet-control-attribution { font-size: 12px; }
 
 /* ---------- 手機 ---------- */
 @media (max-width: 980px) {
@@ -748,7 +748,7 @@ footer p { margin: 0; }
   border-radius: 999px;
   background: rgb(255 253 246 / 94%);
   color: #234047;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-subhead);
   line-height: 15px;
   white-space: nowrap;
@@ -770,7 +770,7 @@ footer p { margin: 0; }
   display: flex;
   flex-direction: column;
   white-space: nowrap;
-  font-size: 0.74rem;
+  font-size: 12px;
   letter-spacing: -0.01em;
 }
 .friend-dates span { white-space: nowrap; }
@@ -834,13 +834,13 @@ footer p { margin: 0; }
   #map > .info-card .info-id { display: none; }
   #map > .info-card .info-list { grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 4px; }
   #map > .info-card .info-list div { padding: 3px 6px; }
-  #map > .info-card .info-list dt { font-size: 0.68rem; }
+  #map > .info-card .info-list dt { font-size: 12px; }
   #map > .info-card .info-list dd { font-size: 0.78rem; }
-  #map > .info-card .info-period { margin-bottom: 0; padding: 4px 8px; font-size: 0.74rem; }
+  #map > .info-card .info-period { margin-bottom: 0; padding: 4px 8px; font-size: 12px; }
   #map > .info-card .info-all { display: none; }
 }
 @media (max-width: 979px) {
-  #map > .info-card .info-list dd { white-space: nowrap; font-size: 0.72rem; letter-spacing: -0.02em; }
+  #map > .info-card .info-list dd { white-space: nowrap; font-size: 12px; letter-spacing: -0.02em; }
 }
 
 
@@ -1478,7 +1478,7 @@ footer { color: #d5eef6; }
   .shore-hero .hero-inner { padding-bottom: 168px; }
   .shore-diver { width: 118px; right: 4%; bottom: 1%; z-index: 5; }
   .shore-hero .hero-scene { height: 200px; }
-  .diver-caption { font-size: 0.72rem; }
+  .diver-caption { font-size: 12px; }
 }
 .ocean-depth {
   position: absolute;
@@ -1520,7 +1520,7 @@ footer { color: #d5eef6; }
 }
 @media (max-width: 860px) {
   .shore-diver { bottom: 210px; }
-  .diver-caption { font-size: 0.68rem; padding: 3px 6px; }
+  .diver-caption { font-size: 12px; padding: 3px 6px; }
 }
 @media (max-width: 860px) {
   .shore-diver { bottom: 250px; right: 10px; width: 86px; }
@@ -1548,7 +1548,7 @@ footer { color: #d5eef6; }
   border-radius: 999px;
   background: rgb(255 253 246 / 94%);
   color: #12384a;
-  font-size: 0.72rem;
+  font-size: 12px;
   font-weight: var(--font-subhead);
   white-space: nowrap;
 }
@@ -1836,7 +1836,7 @@ body[data-follow="on"] .legend { opacity: 0.72; }
     width: 168px;
     bottom: 18px;
     left: 8px;
-    font-size: 0.74rem;
+    font-size: 12px;
   }
   .follow-hud { bottom: 16px; }
 }
@@ -1976,7 +1976,7 @@ body[data-follow="on"] .legend { opacity: 0.72; }
   }
   .fishing-note {
     bottom: 8px;
-    font-size: 0.72rem;
+    font-size: 12px;
     padding: 4px 8px;
   }
 }
@@ -2625,7 +2625,7 @@ body.is-single-turtle .mask-rim {
 }
 .dock-group { position: relative; display: flex; align-items: center; gap: 8px; }
 .dock-label {
-  font-size: 0.74rem;
+  font-size: 12px;
   font-weight: var(--font-subhead);
   letter-spacing: 0.12em;
   color: #8fdcf0;
@@ -3200,7 +3200,7 @@ body.is-single-turtle .mask-rim {
   align-items: center;
   gap: 6px;
   color: #f4e6cf;
-  font-size: 0.72rem;
+  font-size: 12px;
   letter-spacing: 0.3em;
   text-decoration: none;
   opacity: 0.85;
@@ -3222,7 +3222,7 @@ body.is-single-turtle .mask-rim {
   .shore-sun { width: 46px; height: 46px; top: 9%; right: 8%; }
   .shore-hero .topbar { margin-top: 10px; }
   .shore-hero h1 { font-size: clamp(3rem, 15vw, 4.4rem); }
-  .shore-hero .hero-kicker { letter-spacing: 0.22em; font-size: 0.74rem; }
+  .shore-hero .hero-kicker { letter-spacing: 0.22em; font-size: 12px; }
   .shore-hero .hero-facts li { padding-right: 14px; margin-right: 14px; }
   .shore-hero .hero-facts strong { font-size: 1.1rem; }
   .scene-sonar {
@@ -3613,7 +3613,7 @@ body.is-single-turtle .mask-rim {
   border-radius: 999px;
   background: transparent;
   color: rgb(216 238 248 / 65%);
-  font-size: 0.72rem;
+  font-size: 12px;
   font-weight: var(--font-body);
   cursor: pointer;
   transition: background 160ms ease, color 160ms ease;
@@ -3690,7 +3690,7 @@ body.is-single-turtle .mask-rim {
   transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
 .tl-num {
-  font-size: 0.68rem;
+  font-size: 12px;
   font-weight: var(--font-body);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -3735,7 +3735,7 @@ body.is-single-turtle .mask-rim {
   border-radius: 6px;
   background: transparent;
   color: rgb(206 232 244 / 50%);
-  font-size: 0.7rem;
+  font-size: 12px;
   font-weight: var(--font-body);
   cursor: pointer;
   transition: color 150ms ease, background 150ms ease;
@@ -3760,7 +3760,7 @@ body.is-single-turtle .mask-rim {
   border-radius: 10px;
   background: rgb(255 116 89 / 16%);
   color: #ffd7ce;
-  font-size: 0.74rem;
+  font-size: 12px;
   font-weight: var(--font-body);
   line-height: 1.4;
 }
@@ -3872,7 +3872,7 @@ body.is-single-turtle .mask-rim {
   height: 17px;
 }
 .dock-avatar-name {
-  font-size: 0.66rem;
+  font-size: 12px;
   font-weight: var(--font-body);
   line-height: 1;
   white-space: nowrap;
@@ -4042,7 +4042,7 @@ body.is-single-turtle .mask-rim {
   background: rgb(255 255 255 / 10%);
   color: #eef8fc;
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: 12px;
   font-weight: var(--font-subhead);
   cursor: pointer;
   transition: background 150ms ease;
@@ -4075,7 +4075,7 @@ body.is-single-turtle .mask-rim {
   background: rgb(7 22 36 / 68%);
   backdrop-filter: blur(14px);
   color: rgb(226 244 252 / 86%);
-  font-size: 0.74rem;
+  font-size: 12px;
   font-weight: var(--font-body);
   max-width: min(560px, calc(100% - 96px));
 }
@@ -4116,7 +4116,7 @@ body.is-single-turtle .mask-rim {
   .control-card .year-btn {
     min-height: 26px;
     padding: 2px 0;
-    font-size: 0.72rem;
+    font-size: 12px;
     text-align: center;
   }
   .hud-sep {
@@ -4143,7 +4143,7 @@ body.is-single-turtle .mask-rim {
     border-top: 1px solid rgb(255 255 255 / 7%);
   }
   .switch-item {
-    font-size: 0.72rem;
+    font-size: 12px;
     gap: 5px;
   }
   .switch-track {
@@ -4164,7 +4164,7 @@ body.is-single-turtle .mask-rim {
   }
   .tl-all-btn {
     padding: 2px 6px;
-    font-size: 0.68rem;
+    font-size: 12px;
   }
   .tl-track {
     min-width: 0;
@@ -4180,7 +4180,7 @@ body.is-single-turtle .mask-rim {
     height: 6px;
   }
   .tl-num {
-    font-size: 0.62rem;
+    font-size: 12px;
   }
   .tl-seasons {
     gap: 1px;
@@ -4188,7 +4188,7 @@ body.is-single-turtle .mask-rim {
   }
   .tl-season {
     padding: 2px 4px;
-    font-size: 0.65rem;
+    font-size: 12px;
   }
 
   .view-status {
@@ -4200,7 +4200,7 @@ body.is-single-turtle .mask-rim {
     left: 8px;
     right: 8px;
     max-width: none;
-    font-size: 0.68rem;
+    font-size: 12px;
     border-radius: 10px;
   }
 
@@ -4231,14 +4231,14 @@ body.is-single-turtle .mask-rim {
     height: 26px;
   }
   .dock-avatar-name {
-    font-size: 0.6rem;
+    font-size: 12px;
   }
 
   .follow-hud {
     top: 122px;
     bottom: auto;
     padding: 5px 9px 5px 10px;
-    font-size: 0.72rem;
+    font-size: 12px;
     gap: 7px;
   }
   .hud-progress {
@@ -4330,7 +4330,7 @@ body.is-single-turtle .mask-rim {
 
 @media (max-width: 359px) {
   .tl-ticks { grid-template-columns: repeat(9, minmax(0, 1fr)) repeat(3, minmax(0, 1.6fr)); }
-  .tl-num { font-size: 0.74rem; letter-spacing: -0.02em; }
+  .tl-num { font-size: 12px; letter-spacing: -0.02em; }
   .tl-season { padding: 6px 3px; }
   .tl-all-btn { padding: 6px 4px; }
 }
@@ -4398,7 +4398,7 @@ body.is-single-turtle .mask-rim {
   margin-top: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 12px;
   font-weight: var(--font-subhead);
   line-height: 1.35;
 }
@@ -4452,7 +4452,7 @@ body.is-single-turtle .mask-rim {
 }
 .info-exp-note {
   margin: 6px 0 0;
-  font-size: 0.74rem;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -4555,10 +4555,10 @@ body.is-single-turtle .mask-rim {
     padding: 6px 8px;
   }
   #map > .info-card .info-exp-list div {
-    font-size: 0.74rem;
+    font-size: 12px;
   }
   #map > .info-card .info-exp-note {
-    font-size: 0.7rem;
+    font-size: 12px;
   }
 }
 
@@ -4581,7 +4581,7 @@ body.is-single-turtle .mask-rim {
 .info-exp-list #info-exp-runs { white-space: pre-line; }
 .info-exp-def {
   margin: 6px 0 0;
-  font-size: 0.72rem;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -4608,14 +4608,14 @@ body.is-single-turtle .mask-rim {
 .legend-dots b:last-child { background: #9e1c16; }
 @media (max-width: 979px) {
   .legend-exposure { grid-column: 1 / -1; }
-  #map > .info-card .info-exp-stack dd { font-size: 0.72rem; }
-  #map > .info-card .info-exp-def { font-size: 0.68rem; }
+  #map > .info-card .info-exp-stack dd { font-size: 12px; }
+  #map > .info-card .info-exp-def { font-size: 12px; }
 }
 
 /* 圖例深淺說明：不受 .legend-fine 隱藏規則影響 */
 .legend .legend-exp-depth {
   display: block;
-  font-size: 0.72rem;
+  font-size: 12px;
   line-height: 1.35;
   color: #d5eef6;
 }
@@ -4807,7 +4807,7 @@ body.is-single-turtle .mask-rim {
   .map-wrap > .legend .legend-fine,
   .legend .legend-fine {
     display: block !important;
-    font-size: 0.74rem;
+    font-size: 12px;
   }
   .legend .legend-offset:not([hidden]) {
     display: inline !important;
@@ -5082,14 +5082,14 @@ a.oki-story-link:focus-visible { outline: 3px solid #1f9fc4; outline-offset: 3px
 
 @media (max-width: 699px) {
   #map .turtle-marker .marker-bubble { border-width: 2px; }
-  #map .turtle-marker .marker-name { margin-top: 1px; padding: 0 3px; font-size: 10px; line-height: 14px; }
+  #map .turtle-marker .marker-name { margin-top: 1px; padding: 0 3px; font-size: 12px; line-height: 14px; }
 }
 
 @media (max-width: 374px) {
-  #controls .year-btn { font-size: 0.7rem; }
+  #controls .year-btn { font-size: 12px; }
   #controls .mobile-filter-toggle { padding: 4px 7px; }
   #controls.filters-open .layer-switches { gap: 3px; flex-wrap: wrap; }
-  #controls .layer-switches .switch-item { font-size: 11px; gap: 3px; }
+  #controls .layer-switches .switch-item { font-size: 12px; gap: 3px; }
 }
 
 @media (max-width: 979px) and (max-height: 500px) {
@@ -5112,7 +5112,7 @@ a.oki-story-link:focus-visible { outline: 3px solid #1f9fc4; outline-offset: 3px
   gap: 4px;
   min-width: 0;
   color: #f4fdff;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -5143,11 +5143,11 @@ a.oki-story-link:focus-visible { outline: 3px solid #1f9fc4; outline-offset: 3px
 .fishing-playback[hidden], .fishing-playback-details[hidden] { display: none !important; }
 .fishing-playback-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; }
 .fishing-playback-title strong { font-size: 13px; color: #fff; }
-.fishing-playback-title span { font-size: 11px; color: #d5eef6; }
+.fishing-playback-title span { font-size: 12px; color: #d5eef6; }
 .fishing-playback .fishing-numeric-legend { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
-.fishing-playback .fishing-numeric-legend > span { flex-direction: column; align-items: stretch; gap: 2px; text-align: center; font-size: 10px; }
+.fishing-playback .fishing-numeric-legend > span { flex-direction: column; align-items: stretch; gap: 2px; text-align: center; font-size: 12px; }
 .fishing-playback .fishing-numeric-legend i { width: 100%; height: 9px; flex-basis: 9px; box-sizing: border-box; }
-.fishing-playback-note { font-size: 10.5px; color: #d5eef6; }
+.fishing-playback-note { font-size: 12px; color: #d5eef6; }
 
 @media (max-width: 979px) {
   body:has(#fishing-playback:not([hidden])) #map > .legend { bottom: calc(var(--mobile-tools-bottom, 89px) + 91px); }
@@ -5177,7 +5177,7 @@ a.oki-story-link:focus-visible { outline: 3px solid #1f9fc4; outline-offset: 3px
 
 /* 圖例數值：每格都留足寬度 */
 #legend-fishing .fishing-numeric-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 8px; }
-.legend #legend-fishing .fishing-numeric-legend > span { font-size: 11px; line-height: 1.25; white-space: normal; }
+.legend #legend-fishing .fishing-numeric-legend > span { font-size: 12px; line-height: 1.25; white-space: normal; }
 #legend-fishing .fishing-numeric-legend b { min-width: 0; }
 #legend-fishing { min-width: 0; }
 
@@ -5235,3 +5235,151 @@ html body *::after {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
+
+/* ---- 易用性與易讀性修正 ---- */
+:root { --muted: #345b64; }
+.year-thumb { background: #b93620; box-shadow: 0 3px 10px rgb(0 0 0 / 22%); }
+#controls .year-btn { color: #f4fbff; }
+#controls .year-btn[aria-pressed="true"] { color: #fff; }
+.info-empty-actions .info-empty-primary { background: #b93620; border-color: #b93620; color: #fff; }
+.story-card .section-kicker { color: #0b5f86; }
+.friend.is-away { opacity: 1; border-style: dashed; border-color: #8aa4a8; background: #f3f4ef; }
+.friend.is-away .friend-avatar { filter: grayscale(.65); }
+.dock-avatar-btn.is-away { opacity: 1; }
+.dock-avatar-btn.is-away .dock-avatar-ring { filter: grayscale(.85); opacity: .72; }
+.dock-avatar-btn.is-away .dock-avatar-name { color: #e2f4fc; }
+.dock-avatar-btn .dock-avatar-name { font-size: 12px; line-height: 1.15; }
+.shore-hero .btn-ghost { background: rgb(7 32 48 / 78%); color: #fff; }
+main .story-card, .story-grid { max-width: 100%; }
+.story-card p, .story-card li, .guide-grid p { max-width: 40em; }
+
+.marker-name, #map .turtle-marker .marker-name,
+.follow-diver span, .hud-ctrl, #follow-hud, #follow-hud .hud-label { font-size: 12px; }
+.friend-badge { font-size: 12px; }
+.friend-dates, .friend-dates span { font-size: 12px; }
+.exposure-table th small, .exposure-table td small,
+table th small, table td small { font-size: 12px; }
+.fishing-note, .map-card > .fishing-note { font-size: 12px; }
+.leaflet-control-attribution { font-size: 12px !important; background: rgb(255 255 255 / 94%) !important; color: #222 !important; }
+.leaflet-control-attribution a { color: #075b80 !important; }
+#fishing-playback-source, .fishing-playback-note { font-size: 12px; }
+.fishing-numeric-legend > span, .fishing-numeric-legend b { font-size: 12px; line-height: 1.25; }
+.shore-hero .hero-kicker { font-size: 12px; }
+#exposure-summary-text, .stats-note, .stats-conclusion, .section-head p { font-size: 16px; line-height: 1.6; }
+.how-band p { font-size: 15px; }
+
+.info-close { width: 44px; height: 44px; }
+.exposure-turtle-btn { min-width: 44px; min-height: 44px; }
+.exposure-details > summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+@media (max-width: 979px) {
+  #controls .year-btn { min-height: 44px; font-size: 12px; padding-left: 0; padding-right: 0; }
+  #controls .mobile-filter-toggle { min-height: 44px; min-width: 44px; padding-left: 7px; padding-right: 7px; }
+  #controls .layer-switches .switch-item { min-height: 44px; font-size: 12px; }
+  #controls .hud-row-timeline {
+    display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+  }
+  #controls:not(.filters-open) .hud-row-timeline { display: none; }
+  #controls .tl-track {
+    order: 1; flex: 0 0 100%; width: 100%; min-width: 0;
+  }
+  #controls .tl-all-btn { order: 2; flex: 0 0 52px; min-width: 44px; min-height: 44px; font-size: 12px; }
+  #controls .tl-seasons { order: 3; flex: 1 1 auto; display: flex; justify-content: space-around; gap: 4px; }
+  #controls .tl-tick { min-height: 44px; justify-content: center; }
+  #controls .tl-tick.is-empty { opacity: .72; }
+  #controls .tl-num { font-size: 12px; }
+  #controls .tl-season { flex: 1 1 0; min-width: 44px; min-height: 44px; font-size: 13px; }
+  #controls .tl-season:not(.is-empty):not([aria-pressed="true"]) { color: #e2f2f8; }
+  #controls .tl-season.is-empty { opacity: .72; }
+
+  #follow-hud { padding-top: 1px; padding-bottom: 1px; padding-right: 3px; }
+  #follow-hud .hud-ctrl { min-width: 44px; width: auto; height: 44px; flex: 0 0 auto; }
+  body #map .leaflet-top.leaflet-right, body[data-animation="running"] #map .leaflet-top.leaflet-right { top: calc(var(--mobile-controls-bottom, 58px) + 58px); }
+
+  #map .leaflet-control-zoom a {
+    width: 44px !important; height: 44px !important; line-height: 44px !important;
+    box-sizing: border-box;
+  }
+  .legend .legend-toggle { min-height: 44px; }
+  #map > .hud-icons .icon-btn { width: 44px; height: 44px; }
+  #fishing-playback { right: 112px; }
+  #turtle-buttons { gap: 4px; }
+  #turtle-buttons .dock-avatar-btn { flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; padding: 2px 0; }
+  #turtle-buttons .dock-avatar-all { background: rgb(7 22 36 / 96%); }
+  #turtle-buttons .dock-scroll { scroll-snap-type: x mandatory; scroll-padding-inline: 3px; }
+  #turtle-buttons .dock-scroll .dock-avatar-btn { scroll-snap-align: start; }
+
+  #map > .info-card .info-hero { min-height: 44px; padding-right: 116px; }
+  #map > .info-card .info-close { width: 44px !important; height: 44px !important; top: 4px; right: 4px; }
+  #map > .info-card .info-more { top: -2px; right: 48px; min-height: 44px; padding: 2px 10px; }
+  #info-empty-jump, #info-empty-year, #info-empty-all { min-height: 44px; }
+
+  #fishing-playback .fishing-numeric-legend { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; }
+  #fishing-playback .fishing-numeric-legend > span { flex-direction: row; align-items: center; gap: 4px; text-align: left; }
+  #fishing-playback .fishing-numeric-legend i { width: 10px; flex: 0 0 10px; height: 10px; }
+
+  #map .turtle-marker.is-swimmer { pointer-events: auto; }
+}
+@media (max-width: 374px) {
+  #controls .year-btn { letter-spacing: -.02em; font-size: 12px; }
+  #controls .layer-switches .switch-item { font-size: 12px; }
+}
+@media (min-width: 980px) {
+  #follow-hud .hud-ctrl { min-width: 36px; height: 36px; }
+}
+
+.fishing-month-comparison { margin-top: 8px; color: #f4fdff; font-size: 12px; line-height: 1.5; }
+.fishing-month-comparison summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: var(--font-subhead); text-decoration: underline; text-underline-offset: 3px; }
+.fishing-month-comparison p { margin: 0 0 6px; }
+.month-bars-row { display: flex; align-items: stretch; gap: 6px; margin: 5px 0; }
+.month-bars-year { flex: 0 0 48px; align-self: center; white-space: nowrap; }
+.month-bars { flex: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
+.month-bar { height: 54px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; padding-bottom: 16px; }
+.month-bar i { display: block; width: 100%; max-height: 36px; background: #b8cbd3; border-radius: 2px 2px 0 0; }
+.month-bar small { position: absolute; bottom: 0; font-size: 12px; line-height: 15px; }
+.month-bar.is-current i { background: #ffd166; outline: 1px solid #fff; }
+.month-values table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: right; }
+.month-values th, .month-values td { padding: 3px 4px; border-bottom: 1px solid rgb(255 255 255 / 15%); }
+.month-values th:first-child { text-align: left; }
+@media (max-width: 979px) { .legend.is-open .fishing-month-comparison { grid-column: 1 / -1; } }
+
+/* 播放圖例使用整個手機寬度；提供離開全螢幕地圖的入口 */
+.map-exit-link { display: none; }
+@media (max-width: 979px) {
+  #map #fishing-playback { left: 8px; right: 8px; padding: 5px 8px; }
+  #map #fishing-playback .fishing-numeric-legend {
+    grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px;
+  }
+  #map #fishing-playback .fishing-numeric-legend > span {
+    flex-direction: column; align-items: stretch; gap: 2px; text-align: center;
+  }
+  #map #fishing-playback .fishing-numeric-legend i { width: 100%; height: 7px; flex: 0 0 7px; }
+  body:has(#fishing-playback:not([hidden])) #map > .hud-icons.mobile-map-icons {
+    bottom: calc(var(--mobile-tools-bottom, 89px) + var(--fishing-playback-offset, 98px));
+  }
+  .map-wrap .map-exit-link {
+    position: absolute; z-index: 1035; right: 116px;
+    bottom: var(--mobile-tools-bottom, 89px);
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; min-width: 44px; padding: 0 12px;
+    border: 1px solid rgb(190 235 255 / 28%); border-radius: 999px;
+    background: rgb(7 22 36 / 94%); color: #f4fdff;
+    font-size: 12px; font-weight: var(--font-subhead); text-decoration: none; white-space: nowrap;
+  }
+  body:has(#fishing-playback:not([hidden])) .map-wrap .map-exit-link {
+    bottom: calc(var(--mobile-tools-bottom, 89px) + var(--fishing-playback-offset, 98px));
+  }
+  body:has(.legend.is-open) .map-wrap .map-exit-link { display: none; }
+  #turtle-buttons .dock-scroll { padding-left: 0; padding-right: 0; scroll-padding-inline: 0; gap: 0; }
+}
+.month-bar { display: block; position: relative; height: 54px; padding: 0; }
+.month-bar i { position: absolute; bottom: 17px; left: 0; right: 0; width: 100%; max-height: 36px; }
+.month-bar small { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; }
+
+/* 播放列本身不擋地圖，但暫停與速度按鈕必須能點擊 */
+#follow-hud .hud-ctrl { pointer-events: auto; }

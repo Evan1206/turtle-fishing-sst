@@ -290,6 +290,7 @@
     const placeMarkers = placeDefs.map((pl) => {
       const mk = L.marker([pl.lat, pl.lon], {
         interactive: false,
+        keyboard: false,
         icon: L.divIcon({
           className: "",
           html: `<div class="${pl.cls}">${pl.name}</div>`,
@@ -301,9 +302,54 @@
 
     function updatePlacesAndScale() {
       const z = map.getZoom();
-      for (const { pl, mk } of placeMarkers) {
+      const occupied = [];
+      const blocked = document.querySelectorAll(".hud, .legend:not(.is-hidden) > :not(.is-hidden), .carto-tools:not(.is-hidden)");
+      const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -3 &&
+                            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -3;
+      for (const el of blocked) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.height) occupied.push(r);
+      }
+      const step = document.body.dataset.step;
+      const chapter = document.querySelector('.chapter[data-step="' + step + '"] .ch-inner');
+      if (chapter) {
+        const r = chapter.getBoundingClientRect();
+        if (step === "3") {
+          for (const el of chapter.children) occupied.push(el.getBoundingClientRect());
+        } else if (r.width && r.height) occupied.push(r);
+      }
+      const turtle = document.getElementById("caretta-map-el");
+      if (turtle && step !== "0") {
+        const r = turtle.getBoundingClientRect();
+        if (r.width && r.height) occupied.push(r);
+      }
+      // 島嶼名稱優先保留，其餘地名遇到重疊時換到附近位置。
+      const ordered = [...placeMarkers].sort((a, b) => Number(b.pl.cls.includes("island")) - Number(a.pl.cls.includes("island")));
+      for (const { pl, mk } of ordered) {
         const el = mk.getElement();
-        if (el) el.style.opacity = (z >= pl.minZ && z <= pl.maxZ) ? "1" : "0";
+        if (!el) continue;
+        const label = el.firstElementChild;
+        if (!(z >= pl.minZ && z <= pl.maxZ)) { el.style.opacity = "0"; continue; }
+        let shown = false;
+        if (label) {
+          label.style.translate = "0px 0px";
+          const base = label.getBoundingClientRect();
+          const width = base.width, height = base.height;
+          const offsets = [[0, 0], [0, -height - 8], [0, height + 8], [width / 2 + 8, 0],
+            [-width / 2 - 8, 0], [-width - 12, 0], [0, -2 * (height + 8)],
+            [0, 2 * (height + 8)], [-width - 12, height + 8], [-width - 12, -height - 8],
+            [width + 12, 0], [width + 12, height + 8]];
+          for (const [dx, dy] of offsets) {
+            const r = {left: base.left + dx, right: base.right + dx, top: base.top + dy, bottom: base.bottom + dy};
+            if (r.left < 4 || r.right > window.innerWidth - 4 || r.top < 4 || r.bottom > window.innerHeight - 4) continue;
+            if (occupied.some(o => hit(r, o))) continue;
+            label.style.translate = dx + "px " + dy + "px";
+            occupied.push(r);
+            shown = true;
+            break;
+          }
+        } else shown = true;
+        el.style.opacity = shown ? "1" : "0";
       }
       // Dynamic metric scale bar
       const c = map.getCenter();
@@ -320,6 +366,13 @@
       scaleRule.style.width = px + "px";
     }
     map.on("move zoom", updatePlacesAndScale);
+    let placeFrame = 0;
+    const queuePlaces = () => {
+      if (placeFrame) return;
+      placeFrame = requestAnimationFrame(() => { placeFrame = 0; updatePlacesAndScale(); });
+    };
+    window.addEventListener("scroll", queuePlaces, { passive: true });
+    window.addEventListener("resize", queuePlaces);
 
     // Other 11 turtles layer (Ch 07, seamless across 180° dateline)
     const otherGroup = L.layerGroup().addTo(map);
@@ -352,7 +405,7 @@
       iconSize: [44, 44],
       iconAnchor: [22, 22]
     });
-    const turtleMarker = L.marker([days[0][1], days[0][2]], { icon: turtleIcon, interactive: false, zIndexOffset: 500 }).addTo(map);
+    const turtleMarker = L.marker([days[0][1], days[0][2]], { icon: turtleIcon, interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
     turtleMarker.setOpacity(0);
 
     // Compute exact bounds helper
@@ -369,8 +422,14 @@
     }
 
     function fitCam(b, padTop, padBot, padLR, maxZ) {
+      if (window.innerWidth < 700 && padTop < 200) {
+        const hud = document.querySelector(".hud");
+        if (hud) padTop = Math.max(padTop, hud.getBoundingClientRect().bottom + 22);
+      }
       const w = Math.max(220, window.innerWidth - padLR * 2);
-      const h = Math.max(220, window.innerHeight - padTop - padBot);
+      const h = window.innerWidth < 700
+        ? Math.max(70, window.innerHeight - padTop - padBot)
+        : Math.max(220, window.innerHeight - padTop - padBot);
       const cLat = (b.minLat + b.maxLat) / 2;
       const cLon = (b.minLon + b.maxLon) / 2;
       const dLon = Math.max(0.4, b.maxLon - b.minLon);
@@ -405,7 +464,14 @@
         fromIdx: idxJul12, toIdx: idxJul19, swimSec: 5.0, dwellSec: 8.5,
         fishMode: "month", fishMonth: "2018-07",
         fx: { caustics: 0.08, volumetric: 0.06, fresnel: 0.08, dof: 0.22, tint: [0.68, 0.56, 0.36] },
-        cam: () => fitCam(boundsForIndices(idxJul12, idxJul19), 130, 215, 42, 7.3)
+        cam: () => {
+          if (window.innerWidth < 700) {
+            const panel = document.querySelector('.chapter[data-step="2"] .ch-inner');
+            const leg = document.querySelector("#legend").getBoundingClientRect();
+            return fitCam(boundsForIndices(idxJul12, idxJul19), Math.max(130, leg.bottom + 28), panel.offsetHeight + 50, 42, 7.3);
+          }
+          return fitCam(boundsForIndices(idxJul12, idxJul19), 130, 215, 42, 7.3);
+        }
       },
       {
         mood: "doc-climax",
@@ -419,7 +485,20 @@
         fromIdx: idxSep30, toIdx: idxDec31, swimSec: 6.8, dwellSec: 10.3,
         fishMode: "overlap17", fishMonth: null,
         fx: { caustics: 0.06, volumetric: 0.05, fresnel: 0.06, dof: 0.18, tint: [0.32, 0.68, 0.78] },
-        cam: () => fitCam(boundsForIndices(0, idxDec31), 105, 365, 30, 5.7)
+        cam: () => {
+        if (window.innerWidth < 700) {
+          const panel = document.querySelector(".summary-inner");
+          const legend = document.querySelector("#legend");
+          const bottom = panel ? Math.max(365, panel.offsetHeight + 54) : 365;
+          const hud = document.querySelector(".hud");
+          let top = hud ? hud.getBoundingClientRect().bottom + 22 : 105;
+          if (window.innerWidth < 700 && legend) {
+            top = Math.max(top, Math.min(legend.getBoundingClientRect().bottom + 18, window.innerHeight - bottom - 90));
+          }
+          return fitCam(boundsForIndices(0, idxDec31), top, bottom, 30, 5.7);
+        }
+        return fitCam(boundsForIndices(0, idxDec31), 105, 365, 30, 5.7);
+      }
       },
       {
         mood: "doc-quiet",
@@ -433,7 +512,30 @@
         fromIdx: idxEnd, toIdx: idxEnd, swimSec: 0.1, dwellSec: 7.0,
         fishMode: "none", fishMonth: null,
         fx: { caustics: 0.66, volumetric: 0.78, fresnel: 0.76, dof: 0.52, tint: [0.36, 0.78, 0.86] },
-        cam: () => ({ lat: 29.5, lng: 156.5, zoom: 2.38 })
+        cam: () => {
+          if (window.innerWidth >= 700) return { lat: 29.5, lng: 156.5, zoom: 2.38 };
+          const panel = document.querySelector(".ch-end .ch-inner");
+          const end = boundsForIndices(0, idxEnd);
+          let minLat = end.minLat, maxLat = end.maxLat, minLon = end.minLon, maxLon = end.maxLon;
+          for (const ind of others) for (const d of ind.days) {
+            const lon = d[2] < 0 ? d[2] + 360 : d[2];
+            minLat = Math.min(minLat, d[1]); maxLat = Math.max(maxLat, d[1]);
+            minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
+          }
+          const hud = document.querySelector(".hud").getBoundingClientRect();
+          const top = hud.bottom + 38, bottom = panel.offsetHeight + 65;
+          const cLat = (minLat + maxLat) / 2, cLon = (minLon + maxLon) / 2;
+          const width = Math.max(120, window.innerWidth - 64);
+          const height = Math.max(100, window.innerHeight - top - bottom);
+          const zLon = Math.log2(width * 360 / (Math.max(1, maxLon - minLon) * 256));
+          const zLat = Math.log2(height * 180 / (Math.max(1, maxLat - minLat) * 256 / Math.cos(cLat * Math.PI / 180)));
+          const zoom = Math.max(2, Math.min(2.38, zLon, zLat));
+          const degPerPx = (360 / (256 * Math.pow(2, zoom))) * Math.cos(cLat * Math.PI / 180);
+          let lng = cLon;
+          const lonPerPx = 360 / (256 * Math.pow(2, zoom));
+          if (zLon < zoom) lng = minLon + (window.innerWidth / 2 - 30) * lonPerPx;
+          return {lat: cLat + (top - bottom) * .5 * degPerPx, lng: lng, zoom};
+        }
       }
     ];
 
@@ -586,6 +688,9 @@
       } else {
         gridLayer.setData("none", [], 0);
       }
+
+      queuePlaces();
+      setTimeout(updatePlacesAndScale, 700);
 
       // Other 11 turtles visibility
       const showOthers = curStep === 6;
@@ -763,10 +868,31 @@
     });
 
     // Expandable Methods & Data Sources modal
+    let methodsReturnFocus = null;
     function openMethods(show) {
+      const wasOpen = !methodsModal.classList.contains("is-hidden");
+      if (show && !wasOpen) methodsReturnFocus = document.activeElement;
       methodsModal.classList.toggle("is-hidden", !show);
       if (show && autoPlaying) setAutoPlay(false);
+      if (show && !wasOpen) document.getElementById("btn-close-methods").focus({ preventScroll: true });
+      if (!show && wasOpen && methodsReturnFocus && methodsReturnFocus.focus) methodsReturnFocus.focus({ preventScroll: true });
     }
+    document.addEventListener("keydown", (e) => {
+      if (methodsModal.classList.contains("is-hidden")) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        openMethods(false);
+      } else if (e.key === "Tab") {
+        const items = [...methodsModal.querySelectorAll('a[href],button,summary,[tabindex="0"]')].filter(el => el.getClientRects().length);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !methodsModal.contains(document.activeElement))) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !methodsModal.contains(document.activeElement))) {
+          e.preventDefault(); first.focus();
+        }
+      }
+    });
     document.getElementById("btn-open-methods").addEventListener("click", () => openMethods(true));
     document.getElementById("btn-open-methods-2").addEventListener("click", () => openMethods(true));
     document.getElementById("btn-close-methods").addEventListener("click", () => openMethods(false));

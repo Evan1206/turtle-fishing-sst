@@ -453,6 +453,7 @@ function updateFishingLegend(max, scope, fixedMonthly = false) {
       fishingLegendColor(i) + '" aria-hidden="true"></i><b>' + fishingRange(i, max, fixedMonthly) + '</b></span>'
     ).join("");
   });
+  if (fishing && fishing.months && !document.querySelector("#fishing-month-comparison")) renderFishingMonthComparison();
 }
 
 function addFishingCells(cells, max, scope, fixedMonthly = false) {
@@ -468,6 +469,61 @@ function addFishingCells(cells, max, scope, fixedMonthly = false) {
 /* ---------- 播放路線時，依月份切換漁船作業 ---------- */
 function fishingMonthLabel(key) {
   return Number(key.slice(0, 4)) + " 年 " + Number(key.slice(5, 7)) + " 月";
+}
+
+let fishingMonthTotalsCache = null;
+function fishingMonthTotals() {
+  if (fishingMonthTotalsCache) return fishingMonthTotalsCache;
+  const totals = {};
+  Object.keys(fishing.months).sort().forEach((key) => {
+    if (!FISHING_YEARS.has(key.slice(0, 4))) return;
+    totals[key] = fishing.months[key].reduce((sum, c) => sum + (c[2] > 0 ? c[2] : 0), 0);
+  });
+  fishingMonthTotalsCache = totals;
+  return totals;
+}
+function formatFishingTotal(value) {
+  return Math.round(value).toLocaleString("zh-TW") + " 小時";
+}
+function renderFishingMonthComparison(current = null) {
+  const host = document.querySelector("#legend-fishing");
+  if (!host || !fishing || !fishing.months) return;
+  let box = document.querySelector("#fishing-month-comparison");
+  const totals = fishingMonthTotals();
+  const keys = Object.keys(totals);
+  if (!keys.length) return;
+  if (!box) {
+    box = document.createElement("details");
+    box.id = "fishing-month-comparison";
+    box.className = "fishing-month-comparison";
+    const peak = keys.reduce((a, b) => totals[b] > totals[a] ? b : a, keys[0]);
+    const max = totals[peak] || 1;
+    let html = '<summary>比較每個月的漁船作業時數</summary>' +
+      '<p>2017–2018 年中，<b>' + fishingMonthLabel(peak) + '</b>全圖合計最多：' + formatFishingTotal(totals[peak]) + '。</p>';
+    for (const year of ["2017", "2018"]) {
+      html += '<div class="month-bars-row"><span class="month-bars-year">' + year + ' 年</span><div class="month-bars">';
+      for (let m = 1; m <= 12; m += 1) {
+        const key = year + "-" + String(m).padStart(2, "0");
+        const v = totals[key];
+        const label = fishingMonthLabel(key) + "：" + (v === undefined ? "沒有資料" : formatFishingTotal(v));
+        html += '<span class="month-bar" data-fish-month="' + key + '" title="' + label + '" aria-label="' + label + '" role="img"><i style="height:' + (v === undefined ? 0 : Math.max(2, v / max * 36)).toFixed(1) + 'px"></i><small>' + m + '</small></span>';
+      }
+      html += '</div></div>';
+    }
+    html += '<details class="month-values"><summary>查看每個月的小時數</summary><table><thead><tr><th scope="col">月份</th><th scope="col">2017 年（小時）</th><th scope="col">2018 年（小時）</th></tr></thead><tbody>';
+    for (let m = 1; m <= 12; m += 1) {
+      html += '<tr><th scope="row">' + m + ' 月</th>';
+      for (const year of ["2017", "2018"]) {
+        const v = totals[year + "-" + String(m).padStart(2, "0")];
+        html += '<td>' + (v === undefined ? "沒有資料" : Math.round(v).toLocaleString("zh-TW")) + '</td>';
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table></details>';
+    box.innerHTML = html;
+    host.appendChild(box);
+  }
+  box.querySelectorAll(".month-bar").forEach((el) => el.classList.toggle("is-current", el.dataset.fishMonth === current));
 }
 
 function ensureFishingPlaybackPanel() {
@@ -597,7 +653,11 @@ function updateFishingPlayback(fraction) {
     let max = 0;
     cells.forEach((c) => { if (c[2] > max) max = c[2]; });
     updateFishingLegend(max, fishingMonthLabel(key), true);
-    note.textContent = "數字與顏色＝每格當月作業小時，不是船的數量";
+    const totals = fishingMonthTotals();
+    const keys = Object.keys(totals);
+    const rank = 1 + keys.filter((k) => totals[k] > totals[key]).length;
+    note.textContent = "全圖合計 " + formatFishingTotal(totals[key]) + "｜" + keys.length + " 個月中第 " + rank + "｜不是船的數量";
+    renderFishingMonthComparison(key);
   } else {
     title = fishingMonthLabel(key) + "：沒有漁船資料";
     source = "參考用：" + pb.base.scope;
@@ -1107,7 +1167,7 @@ function spreadMarkers() {
     clampPts();
     if (!moved) break;
   }
-  if (window.innerWidth < 700 && n > 1) arrangeMobileOverview(pts, mapSize);
+  if (n > 1) arrangeMobileOverview(pts, mapSize);
 
   pts.forEach((pt) => {
     const dist = Math.hypot(pt.ox - pt.x, pt.oy - pt.y);
@@ -1750,6 +1810,7 @@ function animateRoutes(animations) {
           }
         }
         entry.trailLine.setStyle({ opacity: 0.96 * (1 - ease) });
+      if (entry.spreadLine) entry.spreadLine.setStyle({ opacity: .75 * (1 - ease) });
         entry.trailCasing.setStyle({ opacity: 0.72 * (1 - ease) });
       });
       turtleMarkers.forEach((item) => {
@@ -1772,6 +1833,7 @@ function animateRoutes(animations) {
         swimmers.forEach((entry) => {
           routeLayer.removeLayer(entry.swimmer);
           routeLayer.removeLayer(entry.trailLine);
+          if (entry.spreadLine) routeLayer.removeLayer(entry.spreadLine);
           routeLayer.removeLayer(entry.trailCasing);
         });
         if (diver) routeLayer.removeLayer(diver);
@@ -1795,6 +1857,104 @@ function animateRoutes(animations) {
     };
     animFrame = requestAnimationFrame(settleStep);
   };
+
+  // 播放時只移動圖示，不改動路線與實際位置；移開的圖示用虛線連回原位。
+  let lastSwimmerSpread = -Infinity;
+  const swimmerMobile = window.innerWidth < 700;
+  const swHalfW = swimmerMobile ? 22 : 31;
+  const swSize = swimmerMobile ? 24 : 42;
+  const swCandidates = [[0, 0]];
+  for (let ix = -4; ix <= 4; ix += 1) {
+    for (let iy = -5; iy <= 5; iy += 1) {
+      if (ix || iy) swCandidates.push([ix * (swHalfW + 2), iy * ((swSize + 23) / 2)]);
+    }
+  }
+  swCandidates.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+  function separateSwimmers(now) {
+    const ms = map.getSize();
+    const points = swimmers.map((entry) => map.latLngToContainerPoint(entry.swimmer.getLatLng()));
+    const first = lastSwimmerSpread === -Infinity;
+    if (first || now - lastSwimmerSpread >= 100) {
+      lastSwimmerSpread = now;
+      const mapRect = map.getContainer().getBoundingClientRect();
+      const obstacles = [];
+      for (const selector of ["#controls", "#follow-hud", "#fishing-playback", ".legend", "#map > .hud-icons", "#map-exit-link", "#turtle-dock", "#info-card", "#map .leaflet-control-zoom"]) {
+        const el = document.querySelector(selector);
+        if (!el || el.hidden || !el.checkVisibility()) continue;
+        const q = el.getBoundingClientRect();
+        if (q.width && q.height) obstacles.push({l:q.left-mapRect.left, r:q.right-mapRect.left, t:q.top-mapRect.top, b:q.bottom-mapRect.top});
+      }
+      const placed = [];
+      swimmers.forEach((entry, i) => {
+        const p0 = points[i];
+        const prev = entry.spreadTarget || [0, 0];
+        let best = prev, bestScore = Infinity;
+        // 保留上一個位置的優先權，避免圖示來回跳動。
+        const choices = [prev, ...swCandidates];
+        for (const c of choices) {
+          const x = p0.x + c[0], y = p0.y + c[1];
+          let collisions = 0;
+          for (const q of placed) {
+            if (Math.abs(x - q[0]) < swHalfW * 2 && Math.abs(y - q[1]) < swSize + 21) collisions += 1;
+          }
+          let outside = 0;
+          if (p0.x >= 0 && p0.x <= ms.x && p0.y >= 0 && p0.y <= ms.y) {
+            outside = Math.max(0, swHalfW - x, x + swHalfW - ms.x) +
+              Math.max(0, swSize / 2 - y, y + swSize / 2 + 20 - ms.y);
+            for (const o of obstacles) {
+              const ox = Math.min(x + swHalfW, o.r) - Math.max(x - swHalfW, o.l);
+              const oy = Math.min(y + swSize / 2 + 20, o.b) - Math.max(y - swSize / 2, o.t);
+              if (ox > 0 && oy > 0) outside += Math.min(ox, oy);
+            }
+          }
+          const score = collisions * 10000 + outside * 100 + Math.hypot(c[0], c[1]) +
+            0.65 * Math.hypot(c[0] - prev[0], c[1] - prev[1]);
+          if (score < bestScore) { bestScore = score; best = c; }
+          if (c[0] === 0 && c[1] === 0 && prev[0] === 0 && prev[1] === 0 && score === 0) break;
+        }
+        entry.spreadTarget = best;
+        placed.push([p0.x + best[0], p0.y + best[1]]);
+      });
+    }
+    swimmers.forEach((entry, i) => {
+      const target = entry.spreadTarget || [0, 0];
+      if (!entry.spread || first) entry.spread = [...target];
+      else {
+        entry.spread[0] += (target[0] - entry.spread[0]) * 0.45;
+        entry.spread[1] += (target[1] - entry.spread[1]) * 0.45;
+      }
+    });
+    // 過渡時若仍重疊，直接移到已排好的位置。
+    for (let i = 0; i < swimmers.length; i += 1) {
+      for (let j = 0; j < i; j += 1) {
+        const a = swimmers[i], b = swimmers[j];
+        if (Math.abs(points[i].x + a.spread[0] - points[j].x - b.spread[0]) < swHalfW * 2 - 2 &&
+            Math.abs(points[i].y + a.spread[1] - points[j].y - b.spread[1]) < swSize + 19) {
+          a.spread = [...(a.spreadTarget || [0, 0])];
+          b.spread = [...(b.spreadTarget || [0, 0])];
+        }
+      }
+    }
+    swimmers.forEach((entry, i) => {
+      const [dx, dy] = entry.spread;
+      const el = entry.swimmer.getElement();
+      if (el) el.style.translate = Math.abs(dx) < .1 && Math.abs(dy) < .1 ? "" : dx.toFixed(2) + "px " + dy.toFixed(2) + "px";
+      const here = entry.swimmer.getLatLng();
+      if (Math.hypot(dx, dy) > 8) {
+        const shown = map.containerPointToLatLng([points[i].x + dx, points[i].y + dy]);
+        if (!entry.spreadLine) {
+          entry.spreadLine = L.polyline([here, shown], {
+            color: "#34515d", weight: 1.3, opacity: .75, dashArray: "3 4",
+            interactive: false, renderer: svgRenderer,
+          }).addTo(routeLayer);
+          entry.spreadLine._isLiveTrail = true;
+        } else entry.spreadLine.setLatLngs([here, shown]);
+        if (entry.spreadLine.getElement()) entry.spreadLine.getElement().style.display = "";
+      } else if (entry.spreadLine && entry.spreadLine.getElement()) {
+        entry.spreadLine.getElement().style.display = "none";
+      }
+    });
+  }
 
   let followOffset = followEntry ? mobileFollowOffsetY() : 0;
   let smoothFollowOffset = followOffset;
@@ -1863,6 +2023,9 @@ function animateRoutes(animations) {
       }
     });
 
+    if (swimmers.length > 1 && !followEntry) {
+      separateSwimmers(now);
+    }
     if (followEntry) {
       placeDiverSmooth(eased, dtSec);
     }
@@ -2971,3 +3134,19 @@ window.addEventListener("resize", () => {
 window.addEventListener("scroll", () => {
   if (window.innerWidth < 980 && !infoCard.hidden) layoutMobileCard();
 }, { passive: true });
+
+/* 按 Esc 關閉海龜資料卡，並把焦點還給對應的海龜 */
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || infoCard.hidden) return;
+  const id = state.turtle;
+  document.querySelector("#info-close").click();
+  const button = [...document.querySelectorAll("#turtle-buttons .dock-avatar-btn")].find((b) => b.dataset.turtle === id);
+  if (button) button.focus({ preventScroll: true });
+});
+
+(() => {
+  const exitLink = document.querySelector("#map-exit-link");
+  if (!exitLink) return;
+  L.DomEvent.disableClickPropagation(exitLink);
+  L.DomEvent.disableScrollPropagation(exitLink);
+})();
