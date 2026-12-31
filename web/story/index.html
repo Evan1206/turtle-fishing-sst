@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>赤蠵龜 Oki-8（Caretta caretta）— 2018 東海遷徙與漁船作業空間重疊</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=20261231" />
+  <link rel="stylesheet" href="style.css?v=20261231" />
+</head>
+<body data-mood="doc-open" data-step="0">
+
+  <!-- Fixed full-viewport scientific ocean stage -->
+  <div id="stage" aria-hidden="true">
+    <canvas id="basemap-fallback"></canvas>
+    <div id="map"></div>
+    <canvas id="ocean-webgl"></canvas>
+    <div id="mood-veil"></div>
+    <canvas id="dof-fg"></canvas>
+  </div>
+
+  <!-- Top scientific HUD -->
+  <header class="hud" role="banner">
+    <div class="hud-row">
+      <div class="hud-id">
+        <span class="hud-dot"></span>
+        <span>OKI-8</span>
+        <span class="hud-latin">Caretta caretta</span>
+      </div>
+      <div class="hud-date" id="hud-date">2018.06.05</div>
+      <div class="hud-actions">
+        <button id="btn-autoplay" class="btn-hud" type="button" aria-pressed="false" title="論壇展示自動播放">
+          <span class="btn-hud-ico" id="autoplay-ico">▶</span>
+          <span id="autoplay-label">自動播放</span>
+        </button>
+        <div class="hud-step" id="hud-step">01 / 07</div>
+      </div>
+    </div>
+    <div class="hud-track" aria-hidden="true">
+      <div class="hud-fill" id="hud-fill"></div>
+      <div class="hud-knob" id="hud-knob"></div>
+    </div>
+    <div class="hud-months" aria-hidden="true">
+      <span>2018.6</span><span>8月</span><span>10月</span><span>12月</span><span>2019.1</span>
+    </div>
+  </header>
+
+  <!-- Cartographic Scale Bar + North Arrow (visible on map chapters) -->
+  <aside class="carto-tools is-hidden" id="carto-tools" aria-hidden="true">
+    <div class="north-arrow" title="正北">
+      <svg viewBox="0 0 18 24" width="14" height="19">
+        <polygon points="9,2 14,15 9,12 4,15" fill="#e6edf3"/>
+        <text x="9" y="23" text-anchor="middle" font-size="7.5" fill="#b7c8d6" font-family="Space Grotesk, sans-serif" font-weight="600">N</text>
+      </svg>
+    </div>
+    <div class="scale-bar">
+      <div class="scale-label" id="scale-label">200 km</div>
+      <div class="scale-rule" id="scale-rule"></div>
+    </div>
+  </aside>
+
+  <!-- Scientific Legend with Numeric Colorbar -->
+  <aside class="legend is-hidden" id="legend" aria-label="圖例">
+    <div class="legend-line"><span class="sw sw-route"></span><span>Oki-8 逐日路線</span></div>
+    <div class="legend-line is-hidden" id="leg-high"><span class="sw sw-high"></span><span>白色：漁船作業前 25% 的路段</span></div>
+    <div class="legend-cbar is-hidden" id="leg-cbar">
+      <div class="cbar-title" id="cbar-title">每格漁船作業時數（小時/月）</div>
+      <div class="cbar-ramp"></div>
+      <div class="cbar-ticks">
+        <span>&gt;0</span>
+        <span class="tick-p75">30.4 前 25%</span>
+        <span>132</span>
+        <span>500+</span>
+      </div>
+    </div>
+    <div class="legend-line is-hidden" id="leg-cells"><span class="sw sw-cell-outline"></span><span>17 個海龜經過、作業時數前 25% 的格子</span></div>
+  </aside>
+
+  <!-- 7-chapter scrollytelling editorial narrative -->
+  <main id="story">
+
+    <!-- 01 · Opening Documentary Frame with Real Licensed Caretta caretta Photo -->
+    <section class="chapter ch-hero" data-step="0">
+      <div class="hero-photo-stage" id="hero-stage" aria-hidden="true">
+        <img src="assets/caretta-open-ocean.jpg?v=20261231" alt="野外開放海域中的赤蠵龜（Caretta caretta），正面朝向鏡頭，可見寬大的頭部與長前鰭" class="hero-photo-img" />
+        <div class="hero-photo-vignette"></div>
+        <div class="hero-photo-caption">
+          <span class="hero-species-tag">赤蠵龜（<em>Caretta caretta</em>）・頭寬大・長前鰭</span>
+          <span class="photo-credit">示意照片，非 Oki-8 本尊<br />攝影：T. Moore / NOAA・美國國家標準暨技術研究院（NIST）・公有領域</span>
+        </div>
+      </div>
+      <div class="ch-inner hero-inner">
+        <p class="eyebrow">2018.06.05 — 2019.01.09 · 日本沖永良部島</p>
+        <h1 class="hero-title">赤蠵龜 Oki-8</h1>
+        <p class="hero-sub">日曆跨度 219 天（其中 217 天有定位紀錄），追蹤一隻在日本產卵的赤蠵龜（<em>Caretta caretta</em>），看牠和東海的漁船，有沒有在同一時間出現在同一片海。</p>
+        <div class="hero-footer-row">
+          <div class="scroll-cue"><span class="cue-line"></span><span>往下滑，或點右上「自動播放」</span></div>
+                  </div>
+      </div>
+    </section>
+
+    <!-- 02 · Coastal Stay (32 days verified) & Northward Departure -->
+    <section class="chapter ch-north" data-step="1">
+      <div class="ch-inner north-inner">
+        <div class="north-rule"></div>
+        <div class="north-copy">
+          <p class="eyebrow">02 · 產卵後停留與北上</p>
+          <div class="big-stat"><span class="stat-num">32</span><span class="stat-unit">天</span></div>
+          <h2 class="ed-head">先在島嶼周邊停留</h2>
+          <p class="ed-body">6 月 5 日至 7 月 6 日連續 32 天皆在沖永良部島 39 公里內活動；7 月 7 日啟程向北進入東海，至 7 月 12 日已游離起點 352 公里。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · First Overlap (2018.07.19) with 0.25° Grid -->
+    <section class="chapter ch-first" data-step="2">
+      <div class="ch-inner first-inner">
+        <p class="eyebrow">03 · 第一次來到同一片海</p>
+        <div class="first-row">
+          <div class="date-stamp">7.19</div>
+          <div class="first-text">
+            <h2 class="ed-head">第一次游進漁船多的海域</h2>
+            <p class="ed-body">2018 年 7 月 19 日，牠游到東海北部，第一次進入當月漁船作業時數排在前 25% 的海域（每格每月 30.4 小時以上）。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Climax: 19-Day Consecutive Overlap (2018.09.12 - 09.30) -->
+    <section class="chapter ch-climax" data-step="3">
+      <div class="ch-inner climax-inner">
+        <div class="climax-top">
+          <p class="eyebrow eyebrow-red">04 · 最長的一段</p>
+          <div class="climax-num-row">
+            <span class="climax-num">19</span>
+            <div class="climax-meta">
+              <span class="climax-unit">天連續</span>
+              <span class="climax-dates">2018.09.12 — 09.30</span>
+            </div>
+          </div>
+          <div class="streak-ticks" id="streak-ticks" aria-hidden="true"></div>
+        </div>
+        <p class="climax-foot">從 9 月 12 日到 30 日，連續 19 天有定位，每天都在 9 月漁船作業時數前 25% 的海域裡。</p>
+      </div>
+    </section>
+
+    <!-- 05 · Summary: 49 / 208 (23.6%) + 208-Dot Matrix (No Exaggerated Merged Heatmap) -->
+    <section class="chapter ch-summary" data-step="4">
+      <div class="ch-inner summary-inner">
+        <p class="eyebrow">05 · 整趟算一算（2018 年，截至 12.31）</p>
+        <div class="sum-nums">
+          <div class="sum-col">
+            <span class="sum-big sum-red" id="stat-high">49</span>
+            <span class="sum-lbl">天在漁船作業時數前 25% 的海域</span>
+          </div>
+          <div class="sum-div"></div>
+          <div class="sum-col">
+            <span class="sum-big sum-amber" id="stat-ratio">23.6%</span>
+            <span class="sum-lbl">占 2018 年有定位的 208 天</span>
+          </div>
+        </div>
+        <div class="matrix-wrap">
+          <div class="dot-matrix" id="dot-matrix" aria-label="2018 年有定位的 208 天，其中 49 天在漁船作業時數前 25% 的海域"></div>
+          <div class="matrix-cap">
+            <span>一點＝1 天有定位（共 208 天）</span>
+            <span>橘紅點＝49 天，分布在 17 個格子，分成 6 段連續</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 · Caveats & Expandable Methods / Data Sources -->
+    <section class="chapter ch-caveat" data-step="5">
+      <div class="ch-inner caveat-inner">
+        <p class="eyebrow">06 · 研究限制與判讀須知</p>
+        <h2 class="caveat-title">看這份資料時要知道</h2>
+        <ul class="caveat-list">
+          <li><strong>只有一隻</strong>：12 隻裡的一隻，不能代表全部。</li>
+          <li><strong>過去的紀錄</strong>：漁船資料是 2017–2018 年。2019 年 1 月改拿前兩年合計來比，其中 <strong>7 天</strong>在前 25%。</li>
+          <li><strong>前 25%</strong>：漁船作業時數排前四分之一，是相對比較。</li>
+          <li><strong>同一片海</strong>：不等於被誤捕，也不能說是誰造成的。</li>
+        </ul>
+        <button type="button" class="btn-methods" id="btn-open-methods">
+          <span>方法與資料來源</span>
+          <span class="btn-methods-sub">Movebank 1417866900 · GFW · 清理與門檻定義 ▸</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 07 · Pacific Context: All 12 Loggerheads -->
+    <section class="chapter ch-end" data-step="6">
+      <div class="ch-inner end-inner">
+        <p class="eyebrow">07 · 同研究追蹤個體</p>
+        <h2 class="ed-head end-head">另外 11 隻赤蠵龜</h2>
+        <p class="ed-body">同一個研究追蹤的 12 隻赤蠵龜，路線不太一樣：有的留在日本南方到東海一帶，其中 Oki-3 最北到北緯 34 度附近；也有幾隻向東游，進入北太平洋。</p>
+        <div class="turtle-chips" id="turtle-chips"></div>
+        <div class="end-foot">
+          <div class="end-btn-row">
+            <button id="btn-top" class="btn-outline" type="button">回到開頭</button>
+            <a id="btn-home" class="btn-outline btn-home" href="../?v=20261231">回主網站</a>
+            <button id="btn-open-methods-2" class="btn-outline" type="button">方法與資料來源</button>
+          </div>
+          <span class="end-src">Movebank 1417866900 (CC0) · Global Fishing Watch · Esri World Ocean Base · GEBCO · NOAA NCEI</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Expandable Scientific Methods & Data Sources Modal -->
+  <div class="modal-backdrop is-hidden" id="methods-modal" role="dialog" aria-modal="true" aria-labelledby="methods-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">METHODS &amp; DATA SOURCES</p>
+          <h2 id="methods-title">方法與資料來源</h2>
+        </div>
+        <button type="button" class="btn-close" id="btn-close-methods" aria-label="關閉方法說明">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="m-block">
+          <h3>1. 海龜衛星追蹤資料（Movebank）</h3>
+          <p><strong>研究名稱</strong>：Post-nesting migrations of loggerhead sea turtles nesting in Japan（物種：<em>Caretta caretta</em>，赤蠵龜）。</p>
+          <p><strong>Movebank 研究編號</strong>：<code>1417866900</code>（授權：CC0 公開資料集，涵蓋 12 隻個體，2015-07-26 至 2019-01-09）。</p>
+        </div>
+        <div class="m-block">
+          <h3>2. 漁船表觀作業強度（Global Fishing Watch）</h3>
+          <p>透過官方 <code>gfw-api-python-client</code>（4Wings 報表）擷取 2017–2018 年的漁船作業時數（衛星推估；原始名稱為表觀漁船作業時數 apparent fishing effort），研究範圍為東經 120°–180°、北緯 15°–45.25°，空間解析度為 <strong>0.25° × 0.25° 網格</strong>，並由週網格彙總為逐月與年度作業時數。</p>
+        </div>
+        <div class="m-block">
+          <h3>3. 定位清理與逐日中位數</h3>
+          <p>原始紀錄共 <strong>17,360 筆</strong>，依序排除：無座標（110 筆）、Movebank 標記為 outlier 或 <code>visible=false</code>（2 筆）、Argos 定位等級 Z（23 筆）、完全重複紀錄（426 筆）、孤立錯誤跳點（與前後點皆 &gt;500 km 且前後點彼此 &lt;300 km，1 筆），保留 <strong>16,798 筆</strong>有效定位。</p>
+          <p>同一隻海龜同一日之定位取經緯度<strong>中位數</strong>作為逐日位置（12 隻共 2,559 個逐日位置；Oki-8 日曆跨度 219 天、有定位紀錄 217 天）。跨 180° 經線之軌跡將經度展開為連續值。</p>
+        </div>
+        <div class="m-block">
+          <h3>4. 同月比對、P75 門檻與連續段定義</h3>
+          <ul>
+            <li><strong>同月比對</strong>：2017–2018 年內之逐日位置，對應同年月、同一 0.25° 網格之漁船作業時數（Oki-8 計 208 個可比對定位日）。</li>
+            <li><strong>P75 相對門檻</strong>：取 2017–2018 全部有作業紀錄（時數 &gt; 0）之 142,649 個「格×月」樣本（即每個格子每個月各算一筆）的第 75 百分位數，門檻值為 <strong>30.4 小時/月</strong>（P90 為 132.4 小時/月）。</li>
+            <li><strong>連續高暴露航段</strong>：同一比對模式下，至少連續 2 個定位日皆落於 ≥P75 網格內（Oki-8 2018 同月比對共 <strong>6 段</strong>，最長 <strong>19 天</strong>：2018-09-12 至 09-30；涵蓋 <strong>17 個</strong>不重複 0.25° 網格）。</li>
+            <li><strong>跨年空間參考</strong>：2019 年 1 月 1–9 日（9 個定位日）無 2019 漁船資料，改比對 2017–2018 兩年合計網格（P75 = 153.7 小時），其中 <strong>7 天</strong>落於前 25% 網格，於報告中與同月比對分開標示。</li>
+          </ul>
+        </div>
+        <div class="m-block">
+          <h3>5. 影像與底圖授權</h3>
+          <p>開場赤蠵龜照片（示意照片，非 Oki-8 本尊）：<code>File:Loggerhead_Turtle_(5884715439).jpg</code>，攝於墨西哥灣 Flower Garden Banks 國家海洋保護區（野外開放海域），攝影 T. Moore / NOAA，由美國國家標準暨技術研究院（NIST）發布，來源 Wikimedia Commons，授權 Public Domain。海盆底圖：遠景為 Esri World Ocean Base；近景為 GEBCO、NOAA NCEI，與主網站使用相同的海底地圖（已調暗）。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js?v=20261231"></script>
+  <script src="exposure.js?v=20261231"></script>
+  <script src="ocean-shader.js?v=20261231"></script>
+  <script src="story.js?v=20261231"></script>
+</body>
+</html>

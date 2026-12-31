@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" aria-label="赤蠵龜 Caretta caretta 俯視輪廓">
+  <defs>
+    <radialGradient id="carapaceGrad" cx="48%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#b85b34"/>
+      <stop offset="55%" stop-color="#8c3b1e"/>
+      <stop offset="100%" stop-color="#532111"/>
+    </radialGradient>
+    <linearGradient id="flipperGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c98e5b"/>
+      <stop offset="55%" stop-color="#9b562e"/>
+      <stop offset="100%" stop-color="#6b3419"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#c98c58"/>
+      <stop offset="65%" stop-color="#9c552d"/>
+      <stop offset="100%" stop-color="#6e3519"/>
+    </linearGradient>
+  </defs>
+  <!-- Left & Right long foreflippers -->
+  <g class="fl-left">
+    <path d="M40 42 C26 35, 11 38, 6 52 C4 58, 9 63, 16 59 C24 54, 32 52, 41 53 Z"
+          fill="url(#flipperGrad)" stroke="#3d1a0d" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M13 48 C19 46, 26 46, 33 48 M18 54 C24 51, 30 50, 36 51"
+          fill="none" stroke="#e2b484" stroke-opacity="0.45" stroke-width="1"/>
+  </g>
+  <g class="fl-right">
+    <path d="M80 42 C94 35, 109 38, 114 52 C116 58, 111 63, 104 59 C96 54, 88 52, 79 53 Z"
+          fill="url(#flipperGrad)" stroke="#3d1a0d" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M107 48 C101 46, 94 46, 87 48 M102 54 C96 51, 90 50, 84 51"
+          fill="none" stroke="#e2b484" stroke-opacity="0.45" stroke-width="1"/>
+  </g>
+  <!-- Hind flippers -->
+  <g class="hl-left">
+    <path d="M48 86 C40 94, 36 103, 41 107 C45 109, 51 102, 54 92 Z"
+          fill="url(#flipperGrad)" stroke="#3d1a0d" stroke-width="1.2"/>
+  </g>
+  <g class="hl-right">
+    <path d="M72 86 C80 94, 84 103, 79 107 C75 109, 69 102, 66 92 Z"
+          fill="url(#flipperGrad)" stroke="#3d1a0d" stroke-width="1.2"/>
+  </g>
+  <!-- Large broad loggerhead head -->
+  <path d="M51 32 C49 23, 51 13, 60 11 C69 13, 71 23, 69 32 C66 35, 54 35, 51 32 Z"
+        fill="url(#headGrad)" stroke="#3d1a0d" stroke-width="1.3"/>
+  <!-- Head scale markings -->
+  <path d="M55 18 L60 15 L65 18 L64 25 L60 28 L56 25 Z" fill="#7c381a" fill-opacity="0.65"/>
+  <circle cx="54.2" cy="19.5" r="1.4" fill="#1b120e"/>
+  <circle cx="65.8" cy="19.5" r="1.4" fill="#1b120e"/>
+  <!-- Heart-shaped carapace outer marginal rim -->
+  <path d="M60 31 C76 31, 86 43, 85 59 C84 74, 73 89, 60 95 C47 89, 36 74, 35 59 C34 43, 44 31, 60 31 Z"
+        fill="#c68d58" stroke="#3b190d" stroke-width="1.5"/>
+  <!-- Inner reddish-brown carapace -->
+  <path d="M60 34.5 C73.5 34.5, 82 45, 81.2 59 C80.4 72, 71 85.2, 60 90.8 C49 85.2, 39.6 72, 38.8 59 C38 45, 46.5 34.5, 60 34.5 Z"
+        fill="url(#carapaceGrad)" stroke="#4c1f10" stroke-width="1"/>
+  <!-- 5 Vertebral scutes down the center -->
+  <g fill="none" stroke="#451c0e" stroke-width="1.15" stroke-opacity="0.85">
+    <polygon points="54,37 66,37 67,45 53,45"/>
+    <polygon points="53,45 67,45 68,55 52,55"/>
+    <polygon points="52,55 68,55 67,66 53,66"/>
+    <polygon points="53,66 67,66 65,77 55,77"/>
+    <polygon points="55,77 65,77 62.5,87 57.5,87"/>
+  </g>
+  <!-- 5 Costal scutes on LEFT side & 5 Costal scutes on RIGHT side -->
+  <g fill="none" stroke="#451c0e" stroke-width="1.1" stroke-opacity="0.82">
+    <!-- Left 5 costal dividers -->
+    <path d="M53 45 L41 44 M52 55 L39 56 M53 66 L41 68 M55 77 L46 80"/>
+    <!-- Right 5 costal dividers -->
+    <path d="M67 45 L79 44 M68 55 L81 56 M67 66 L79 68 M65 77 L74 80"/>
+  </g>
+  <!-- Subtle dorsal highlight ridge -->
+  <path d="M60 38 L60 86" stroke="#e4a46d" stroke-opacity="0.32" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

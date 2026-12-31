@@ -4939,3 +4939,32 @@ body.is-single-turtle .mask-rim {
 @media (min-width: 980px) {
   .dock-scroll { display: contents; }
 }
+
+/* Oki-8 故事入口 */
+.oki-story-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 18px;
+}
+a.oki-story-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid #0b5f86;
+  border-radius: 999px;
+  background: #fffdf6;
+  color: #0b5f86;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background .2s ease;
+}
+a.oki-story-link:hover { background: #e6fbf8; }
+a.oki-story-link:focus-visible { outline: 3px solid #1f9fc4; outline-offset: 3px; }
+.oki-story-note { color: var(--muted); font-size: 13px; }
