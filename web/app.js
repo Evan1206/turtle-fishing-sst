@@ -124,7 +124,7 @@ const map = L.map("map", {
   zoomSnap: 0.25,
 });
 
-L.control.zoom({ position: "topright" }).addTo(map);
+L.control.zoom({ position: "topright", zoomInTitle: "放大地圖", zoomOutTitle: "縮小地圖" }).addTo(map);
 
 L.tileLayer("https://tiles.arcgis.com/tiles/C8EMgrsFcRFL6LrL/arcgis/rest/services/GEBCO_basemap_NCEI/MapServer/tile/{z}/{y}/{x}", {
   attribution: "底圖：GEBCO, NOAA NCEI",
@@ -1527,7 +1527,10 @@ function setFollowHud(on, labelText, isFollowMode = false) {
   const label = hud.querySelector(".hud-label");
   if (label) label.textContent = on ? `${labelText} · ${periodLabel()}` : "";
   const speedBtn = hud.querySelector(".hud-speed");
-  if (speedBtn) speedBtn.textContent = `${animState.speed}×`;
+  if (speedBtn) {
+    speedBtn.textContent = `${animState.speed}×`;
+    speedBtn.setAttribute("aria-label", `切換播放速度，目前 ${animState.speed}×`);
+  }
   const pauseBtn = hud.querySelector(".hud-pause");
   if (pauseBtn) {
     pauseBtn.setAttribute("aria-label", animState.paused ? "繼續播放" : "暫停播放");
@@ -2145,7 +2148,12 @@ function updateInfoCard(shownIds) {
   const ind = tracks.individuals.find((i) => i.id === state.turtle);
   if (!ind) return;
   const look = lookOf.get(ind.id);
+  const cardWasHidden = infoCard.hidden;
   infoCard.hidden = false;
+  if (cardWasHidden && infoCardOpenedByUser) {
+    infoCardOpenedByUser = false;
+    setTimeout(() => { if (!infoCard.hidden) infoCard.focus({ preventScroll: true }); }, 60);
+  }
   mapStage.classList.add("has-card");
   const avatar = document.querySelector("#info-avatar");
   avatar.innerHTML = turtleArt(look);
@@ -2578,7 +2586,9 @@ function updateFriendCards(shownIds) {
   });
 }
 
+let infoCardOpenedByUser = false;
 function selectTurtle(id, { scroll = false, toggle = true } = {}) {
+  infoCardOpenedByUser = true;
   // 再點一次同一隻海龜，回到全部海龜並收起資料卡。
   if (toggle && id !== "all" && state.turtle === id) {
     id = "all";
@@ -2950,7 +2960,7 @@ followHud.innerHTML = `
   <span class="hud-label"></span>
   <span class="hud-progress" aria-hidden="true"><span class="hud-progress-fill"></span></span>
   <button type="button" class="hud-ctrl hud-pause" aria-label="暫停播放" title="暫停／繼續"></button>
-  <button type="button" class="hud-ctrl hud-speed" aria-label="切換播放速度" title="切換速度">1×</button>
+  <button type="button" class="hud-ctrl hud-speed" aria-label="切換播放速度，目前 1×" title="切換速度">1×</button>
 `;
 document.querySelector("#map").appendChild(followHud);
 L.DomEvent.disableClickPropagation(followHud);
@@ -3053,7 +3063,7 @@ loadData();
     }
     document.querySelector("#mobile-filter-label").textContent = open ? "收合" : label;
     filterBtn.classList.toggle("is-filtered", state.period !== "all");
-    filterBtn.setAttribute("aria-label", (open ? "收合" : "展開") + "月份、季節與圖層設定（" + periodLabel() + "）");
+    filterBtn.setAttribute("aria-label", (open ? "收合" : label + "，展開") + "月份、季節與圖層設定（" + periodLabel() + "）");
   }
 
   filterBtn.addEventListener("click", () => {
@@ -3149,4 +3159,65 @@ document.addEventListener("keydown", (event) => {
   if (!exitLink) return;
   L.DomEvent.disableClickPropagation(exitLink);
   L.DomEvent.disableScrollPropagation(exitLink);
+})();
+
+
+/* ---------- 讀屏（VoiceOver）輔助：不改變畫面 ---------- */
+(() => {
+  const mapEl = document.querySelector("#map");
+  if (!mapEl) return;
+
+  // 路線與紅點是滑鼠提示用的圖形：移出 Tab 順序，也不讓讀屏逐一朗讀無名圖形。
+  const cleanVectors = () => {
+    mapEl.querySelectorAll("path.leaflet-interactive").forEach((p) => {
+      if (p.getAttribute("tabindex") !== "-1") p.setAttribute("tabindex", "-1");
+      if (p.getAttribute("aria-hidden") !== "true") p.setAttribute("aria-hidden", "true");
+      if (p.getAttribute("focusable") !== "false") p.setAttribute("focusable", "false");
+    });
+    mapEl.querySelectorAll("svg.leaflet-zoom-animated").forEach((svg) => {
+      if (!svg.hasAttribute("aria-hidden")) svg.setAttribute("aria-hidden", "true");
+      if (!svg.hasAttribute("focusable")) svg.setAttribute("focusable", "false");
+    });
+    mapEl.querySelectorAll(".boat-marker").forEach((b) => {
+      if (!b.hasAttribute("aria-hidden")) b.setAttribute("aria-hidden", "true");
+    });
+    mapEl.querySelectorAll(".turtle-marker").forEach((m) => {
+      const name = (m.getAttribute("title") || "").replace(/ 的資料$/, "");
+      if (!name) return;
+      const label = `${name}，打開這隻海龜的資料`;
+      if (m.getAttribute("aria-label") !== label) m.setAttribute("aria-label", label);
+      if (m.classList.contains("is-swimmer")) {
+        if (m.getAttribute("aria-hidden") !== "true") m.setAttribute("aria-hidden", "true");
+      } else if (m.getAttribute("role") === "button" && typeof state !== "undefined" && tracks) {
+        const ind = tracks.individuals.find((i) => i.name === name);
+        const pressed = String(!!ind && state.turtle === ind.id);
+        if (m.getAttribute("aria-pressed") !== pressed) m.setAttribute("aria-pressed", pressed);
+      }
+    });
+    const attr = mapEl.querySelector(".leaflet-control-attribution a");
+    if (attr && !attr.getAttribute("aria-label")) attr.setAttribute("aria-label", "Leaflet 地圖程式庫");
+  };
+  let pending = false;
+  const schedule = () => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; cleanVectors(); updateSummary(); });
+  };
+  new MutationObserver(schedule).observe(mapEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["tabindex", "class"] });
+
+  // 地圖的文字替代
+  const summary = document.querySelector("#map-text-summary");
+  function updateSummary() {
+    if (!summary || typeof tracks === "undefined" || !tracks) return;
+    const names = [...mapEl.querySelectorAll(".turtle-marker:not(.is-swimmer)")]
+      .map((m) => (m.getAttribute("title") || "").replace(/ 的資料$/, ""))
+      .filter(Boolean);
+    const uniq = [...new Set(names)];
+    const sel = state.turtle !== "all" ? tracks.individuals.find((i) => i.id === state.turtle) : null;
+    const who = sel ? `目前只看 ${sel.name}。` : "";
+    const text = `地圖文字說明：${periodLabel()}，地圖上有 ${uniq.length} 隻海龜${uniq.length ? "：" + uniq.join("、") : ""}。${who}每隻海龜的路線與經過漁船很多海域的天數，請見下方「12 位海龜朋友」與明細表。`;
+    if (summary.textContent !== text) summary.textContent = text;
+  }
+  cleanVectors();
+  setTimeout(updateSummary, 800);
 })();

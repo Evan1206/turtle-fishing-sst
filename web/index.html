@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=35">
+    <link rel="stylesheet" href="./style.css?v=36">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -216,7 +216,7 @@
             <span class="guide-turtle" id="guide-turtle" aria-hidden="true"></span>
             <span>
               <small>第一次來找海龜朋友？</small>
-              <strong id="guide-title">怎麼看這張地圖</strong>
+              <strong id="guide-title" role="heading" aria-level="2">怎麼看這張地圖</strong>
             </span>
           </summary>
           <div class="guide-grid">
@@ -321,7 +321,7 @@
 
         <p class="tl-hint" id="timeline-hint" role="status" hidden></p>
 
-        <div class="dock-pop dock-pop-help" id="help-pop" hidden>
+        <div class="dock-pop dock-pop-help" id="help-pop" role="region" aria-label="這張地圖可以做什麼" hidden>
           <p class="dock-pop-title">這張地圖可以做什麼</p>
           <ul class="help-list">
             <li><b>年份</b>：點選上方年份分段，只看那一年的路線；「全部」為 2015–2019 年。</li>
@@ -341,7 +341,7 @@
           </div>
         </div>
 
-        <p class="view-status" id="view-status" role="status">正在準備海龜朋友…</p>
+        <p class="view-status" id="view-status" role="status" aria-live="polite" aria-atomic="true">正在準備海龜朋友…</p>
         <p class="fishing-note" id="fishing-note" hidden></p>
 
         <div class="dive-deck">
@@ -377,9 +377,11 @@
           <div class="map-wrap">
             <div
               id="map"
-              role="application"
+              role="region"
               aria-label="北太平洋海龜洄游路線與漁船作業分布地圖"
+              aria-describedby="map-text-summary"
             ></div>
+            <div id="map-text-summary" class="sr-only"></div>
             <div class="ocean-fx" aria-hidden="true">
               <span class="ocean-depth"></span>
               <span class="ocean-caustics"></span>
@@ -389,7 +391,7 @@
               <span class="mask-rim"></span>
             </div>
 
-            <div class="legend" aria-label="圖例">
+            <div class="legend" role="region" aria-label="圖例">
               <button type="button" class="legend-toggle" id="legend-toggle" aria-expanded="false" aria-controls="legend-content">
                 <span class="legend-mini-ramp" aria-hidden="true"></span><span id="legend-toggle-label">圖例</span><span class="toggle-caret" aria-hidden="true">▴</span>
               </button>
@@ -440,7 +442,7 @@
             </div>
           </div>
 
-          <aside class="info-card" id="info-card" aria-live="polite" aria-labelledby="info-name" hidden>
+          <aside class="info-card" id="info-card" role="dialog" aria-modal="false" aria-labelledby="info-name" tabindex="-1" hidden>
             <button type="button" class="info-close" id="info-close" aria-label="關閉資料卡，回到全部海龜">×</button>
             <div class="info-hero">
               <span class="info-avatar" id="info-avatar" aria-hidden="true"></span>
@@ -584,6 +586,6 @@
 
     <script src="./vendor/leaflet/leaflet.js"></script>
     <script src="./exposure.js?v=21"></script>
-    <script src="./app.js?v=34"></script>
+    <script src="./app.js?v=35"></script>
   </body>
 </html>

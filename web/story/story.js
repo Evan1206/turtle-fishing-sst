@@ -94,7 +94,7 @@
     // Build 11 other turtle chips (Ch 07)
     const others = tracks.individuals.filter((x) => x.name !== "Oki-8");
     others.forEach((ind) => {
-      const c = document.createElement("span");
+      const c = document.createElement("li");
       c.className = "t-chip";
       c.textContent = ind.name;
       turtleChipsEl.appendChild(c);
@@ -663,10 +663,12 @@
       document.body.dataset.step = String(curStep);
       document.body.dataset.mood = ch.mood;
       hudStep.textContent = `0${curStep + 1} / 07`;
+      hudStep.setAttribute("aria-label", `第 ${curStep + 1} 段，共 7 段`);
 
       // Hero photo vs Map turtle visibility
       const isHero = curStep === 0;
       heroStage.style.opacity = isHero ? "1" : "0";
+      heroStage.setAttribute("aria-hidden", isHero ? "false" : "true");
       heroStage.style.pointerEvents = "none";
       turtleMarker.setOpacity(isHero ? 0 : 1);
       cartoTools.classList.toggle("is-hidden", isHero || curStep === 5);
@@ -780,7 +782,7 @@
 
       // Update HUD exact date & progress bar
       const displayDate = pos.date.replace(/-/g, ".");
-      if (hudDate.textContent !== displayDate) hudDate.textContent = displayDate;
+      if (hudDate.textContent !== displayDate) { hudDate.textContent = displayDate; hudDate.setAttribute("aria-label", "故事日期 " + displayDate); }
       const pct = (swimHead / Math.max(1, N - 1)) * 100;
       const percent = pct.toFixed(2) + "%";
       if (hudFill.style.width !== percent) hudFill.style.width = percent;
@@ -848,7 +850,7 @@
         const next = curStep < chapters.length - 1 ? curStep + 1 : 0;
         const el = chapterEls[next];
         const y = Math.round(el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight) * 0.55);
-        window.scrollTo({ top: next === 0 ? 0 : y, behavior: "smooth" });
+        window.scrollTo({ top: next === 0 ? 0 : y, behavior: reducedMotion ? "auto" : "smooth" });
         enterChapter(next, false);
         const dwellMs = Math.round(chapters[next].dwellSec * 1000);
         autoTimer = setTimeout(advance, dwellMs);
@@ -863,7 +865,7 @@
     // Back-to-top button
     document.getElementById("btn-top").addEventListener("click", () => {
       setAutoPlay(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
       enterChapter(0, false);
     });
 
@@ -873,6 +875,11 @@
       const wasOpen = !methodsModal.classList.contains("is-hidden");
       if (show && !wasOpen) methodsReturnFocus = document.activeElement;
       methodsModal.classList.toggle("is-hidden", !show);
+      // 開啟時讓讀屏略過背景內容（aria-modal 的輔助）
+      [document.querySelector("header.hud"), document.getElementById("legend"), document.getElementById("story")].forEach((el) => {
+        if (!el) return;
+        if (show) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
+      });
       if (show && autoPlaying) setAutoPlay(false);
       if (show && !wasOpen) document.getElementById("btn-close-methods").focus({ preventScroll: true });
       if (!show && wasOpen && methodsReturnFocus && methodsReturnFocus.focus) methodsReturnFocus.focus({ preventScroll: true });

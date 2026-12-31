@@ -776,3 +776,8 @@ a.btn-home { min-height: 44px; }
   .first-text h2 { align-self: center; margin-bottom: 0; }
   .first-text .ed-body { grid-column: 1 / -1; margin-top: 6px; }
 }
+
+
+/* a11y: 清單樣式重設，外觀不變 */
+ul.turtle-chips { padding: 0; list-style: none; }
+ul.turtle-chips > li { list-style: none; }

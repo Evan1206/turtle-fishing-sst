@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap" />
-  <link rel="stylesheet" href="style.css?v=20261231-34" />
+  <link rel="stylesheet" href="style.css?v=20261231-35" />
 </head>
 <body data-mood="doc-open" data-step="0">
 
@@ -31,13 +31,13 @@
         <span>OKI-8</span>
         <span class="hud-latin">Caretta caretta</span>
       </div>
-      <div class="hud-date" id="hud-date">2018.06.05</div>
+      <div class="hud-date" id="hud-date" role="timer" aria-label="故事日期 2018.06.05">2018.06.05</div>
       <div class="hud-actions">
         <button id="btn-autoplay" class="btn-hud" type="button" aria-pressed="false" title="論壇展示自動播放">
-          <span class="btn-hud-ico" id="autoplay-ico">▶</span>
+          <span class="btn-hud-ico" id="autoplay-ico" aria-hidden="true">▶</span>
           <span id="autoplay-label">自動播放</span>
         </button>
-        <div class="hud-step" id="hud-step">01 / 07</div>
+        <div class="hud-step" id="hud-step" role="img" aria-label="第 1 段，共 7 段">01 / 07</div>
       </div>
     </div>
     <div class="hud-track" aria-hidden="true">
@@ -85,9 +85,9 @@
 
     <!-- 01 · Opening Documentary Frame with Real Licensed Caretta caretta Photo -->
     <section class="chapter ch-hero" data-step="0">
-      <div class="hero-photo-stage" id="hero-stage" aria-hidden="true">
+      <div class="hero-photo-stage" id="hero-stage">
         <img src="assets/caretta-open-ocean.jpg?v=20261231" alt="野外開放海域中的赤蠵龜（Caretta caretta），正面朝向鏡頭，可見寬大的頭部與長前鰭" class="hero-photo-img" />
-        <div class="hero-photo-vignette"></div>
+        <div class="hero-photo-vignette" aria-hidden="true"></div>
         <div class="hero-photo-caption">
           <span class="hero-species-tag">赤蠵龜（<em>Caretta caretta</em>）・頭寬大・長前鰭</span>
           <span class="photo-credit">示意照片，非 Oki-8 本尊<br />攝影：T. Moore / NOAA・美國國家標準暨技術研究院（NIST）・公有領域</span>
@@ -197,7 +197,7 @@
         <p class="eyebrow">07 · 其他 11 隻海龜</p>
         <h2 class="ed-head end-head">另外 11 隻赤蠵龜</h2>
         <p class="ed-body">同一個研究追蹤的 12 隻赤蠵龜，路線不太一樣：有的留在日本南方到東海一帶，其中 Oki-3 最北到北緯 34 度附近；也有幾隻向東游，進入北太平洋。</p>
-        <div class="turtle-chips" id="turtle-chips"></div>
+        <ul class="turtle-chips" id="turtle-chips" aria-label="另外 11 隻赤蠵龜的編號"></ul>
         <div class="end-foot">
           <div class="end-btn-row">
             <button id="btn-top" class="btn-outline" type="button">回到開頭</button>
@@ -256,6 +256,6 @@
   <script src="vendor/leaflet/leaflet.js?v=20261231"></script>
   <script src="exposure.js?v=20261231"></script>
   <script src="ocean-shader.js?v=20261231"></script>
-  <script src="story.js?v=20261231-34"></script>
+  <script src="story.js?v=20261231-35"></script>
 </body>
 </html>
