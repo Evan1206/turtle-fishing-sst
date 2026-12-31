@@ -198,12 +198,12 @@
       _colorForHours(h) {
         // Calibrated log-like ramp matching the numeric colorbar (>0, 30.4 P75, 132 P90, 500+)
         // Darker, less saturated ramp so the white high-overlap route stays readable on top
-        if (h < 10)  return [118, 97, 74, 0.26];
-        if (h < 30.4) return [133, 104, 75, 0.36];
-        if (h < 80)  return [136, 92, 68, 0.46];
-        if (h < 132.4) return [128, 76, 60, 0.54];
-        if (h < 350) return [115, 60, 53, 0.60];
-        return [99, 48, 45, 0.66];
+        if (h < 10)  return [107, 96, 85, 0.13];
+        if (h < 30.4) return [118, 104, 90, 0.18];
+        if (h < 80)  return [119, 97, 85, 0.23];
+        if (h < 132.4) return [111, 85, 77, 0.27];
+        if (h < 350) return [100, 72, 68, 0.3];
+        return [86, 60, 59, 0.33];
       },
       _redraw() {
         const m = this._map;
@@ -253,9 +253,9 @@
             const pSE = m.latLngToContainerPoint([lat, lon + g]);
             const w = Math.max(3, pSE.x - pNW.x);
             const ht = Math.max(3, pSE.y - pNW.y);
-            ctx.fillStyle = "rgba(200, 112, 91, 0.24)";
+            ctx.fillStyle = "rgba(173, 129, 118, 0.12)";
             ctx.fillRect(pNW.x, pNW.y, w, ht);
-            ctx.strokeStyle = "rgba(218, 138, 120, 0.85)";
+            ctx.strokeStyle = "rgba(194, 154, 144, 0.85)";
             ctx.lineWidth = 1.1;
             ctx.strokeRect(pNW.x, pNW.y, w, ht);
           }

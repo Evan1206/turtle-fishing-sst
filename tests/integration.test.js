@@ -763,7 +763,7 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
         const c=canvasRenderer._container;
         const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
         let strong=0;
-        for(let i=3;i<data.length;i+=4)if(data[i]>150)strong++;
+        for(let i=3;i<data.length;i+=4)if(data[i]>75)strong++;
         const legend=document.querySelector('.legend');
         if(!matchMedia('(min-width:980px)').matches) document.querySelector('#legend-toggle').click();
         const items=[...document.querySelectorAll('#legend-fishing .fishing-numeric-legend > span')];
@@ -786,7 +786,7 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
       assert.equal(restored.same,true);
       assert.equal(restored.hidden,true);
       assert.ok(restored.strong>10000,JSON.stringify(restored));
-      assert.ok(restored.opacity>=0.7);
+      assert.ok(restored.opacity>=0.35 && restored.opacity<=0.47);
       assert.equal(restored.items,6);
       assert.equal(restored.legendVisible,true);
       assert.equal(restored.legendOverflow,false);
