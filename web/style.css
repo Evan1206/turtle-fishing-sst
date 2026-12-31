@@ -5447,3 +5447,22 @@ table th small, table td small { font-size: 12px; }
 @media (min-width: 980px) {
   .info-card:not([hidden]) { animation: none; }
 }
+
+/* 手機播放列不超出畫面，保留暫停與速度按鈕 */
+@media (max-width: 979px) {
+  #follow-hud {
+    box-sizing: border-box;
+    max-width: calc(100% - 16px);
+  }
+  #follow-hud .hud-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #follow-hud .hud-dot,
+  #follow-hud .hud-progress,
+  #follow-hud .hud-ctrl {
+    flex-shrink: 0;
+  }
+}

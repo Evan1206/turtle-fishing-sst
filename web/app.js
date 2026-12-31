@@ -1525,6 +1525,7 @@ function setFollowHud(on, labelText, isFollowMode = false) {
   hud.classList.toggle("is-on", on);
   hud.classList.toggle("is-paused", animState.paused);
   const label = hud.querySelector(".hud-label");
+  if (label) label.dataset.baseLabel = on ? labelText : "";
   if (label) label.textContent = on ? `${labelText} · ${periodLabel()}` : "";
   const speedBtn = hud.querySelector(".hud-speed");
   if (speedBtn) {
@@ -2968,7 +2969,7 @@ L.DomEvent.disableClickPropagation(followHud);
 followHud.querySelector(".hud-pause")?.addEventListener("click", (e) => {
   e.stopPropagation();
   animState.paused = !animState.paused;
-  const label = followHud.querySelector(".hud-label")?.textContent || "";
+  const label = followHud.querySelector(".hud-label")?.dataset.baseLabel || "";
   setFollowHud(true, label, document.body.dataset.follow === "on");
 });
 

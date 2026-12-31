@@ -859,3 +859,23 @@ test("手機 390×844：故事頁各章節不會要求不存在的底圖", async
     assert.equal(await p.ev("document.body.dataset.step"), "6");
   } finally { await p.close(); }
 });
+
+for (const [W, H] of [[390, 844], [360, 740], [1440, 900]]) {
+  test(W + "×" + H + "：反覆暫停不會重複播放期間，播放列留在畫面內", async () => {
+    const p = await open(W, H, W < 980);
+    try {
+      await p.goto();
+      const result = await p.ev("(() => { const m=document.querySelector('#map'); scrollTo({top:m.getBoundingClientRect().top+scrollY,behavior:'instant'}); document.querySelector('#replay-btn').click(); const hud=document.querySelector('#follow-hud'); const initial=hud.querySelector('.hud-label').textContent; const rows=[]; for(let i=0;i<6;i++){hud.querySelector('.hud-pause').click(); const r=hud.getBoundingClientRect(); const speed=hud.querySelector('.hud-speed').getBoundingClientRect(); rows.push({text:hud.querySelector('.hud-label').textContent,paused:animState.paused,left:r.left,right:r.right,speedLeft:speed.left,speedRight:speed.right});} return {initial,rows,width:innerWidth}; })()");
+      assert.ok(result.initial.length > 0);
+      result.rows.forEach((row, i) => {
+        assert.equal(row.text, result.initial);
+        assert.ok(row.left >= 0 && row.right <= result.width, JSON.stringify(result));
+        assert.ok(row.speedLeft >= 0 && row.speedRight <= result.width, JSON.stringify(result));
+        if (i > 0) assert.notEqual(row.paused, result.rows[i - 1].paused);
+      });
+      const nested = await p.ev("[...document.styleSheets].filter(s=>s.href&&s.href.includes('/web/style.css')).some(s=>[...s.cssRules].some(r=>r.conditionText&&r.conditionText.includes('prefers-reduced-motion')&&[...r.cssRules].some(c=>c.conditionText&&c.conditionText.includes('min-width'))))");
+      assert.equal(nested, false, "投影與桌機樣式不應只在減少動態時生效");
+      assert.deepEqual(p.errors, []);
+    } finally { await p.close(); }
+  });
+}
