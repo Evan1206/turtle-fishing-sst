@@ -5420,4 +5420,28 @@ table th small, table td small { font-size: 12px; }
 @media (prefers-reduced-motion: reduce) {
   .scene-turtle, .scene-turtle *, .loading-turtle svg, .hud-dot,
   .page-bubbles span, .ocean-bubbles i, .buddy-bubbles span { animation: none !important; }
+/* 大尺寸投影：放大主網站首頁與圖例文字 */
+@media (min-width: 1600px) and (min-height: 900px) {
+  .shore-hero .hero-lead { font-size: 26px; }
+  .shore-hero .btn { font-size: 22px; }
+  .legend { width: 340px; }
+  .legend .legend-title,
+  .legend .legend-block span,
+  .legend .legend-scale,
+  .legend #legend-fishing-unit,
+  .legend .fishing-numeric-legend span,
+  .legend .fishing-numeric-legend b,
+  .legend summary {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  #map .turtle-marker .marker-name { font-size: 16px; }
+}
+@media (min-width: 1000px) and (min-height: 650px) {
+  body[data-follow="on"] .legend { opacity: 1; }
+}
+
+/* 桌機資料卡直接顯示，避免進入動畫停在透明狀態 */
+@media (min-width: 980px) {
+  .info-card:not([hidden]) { animation: none; }
 }

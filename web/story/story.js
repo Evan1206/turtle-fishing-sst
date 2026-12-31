@@ -388,11 +388,18 @@
       return pl;
     });
 
+    const projectorQuery = window.matchMedia("(min-width: 1000px) and (min-height: 650px)");
+
     // Oki-8 exact daily median route layers (NO over-smoothing)
     const routeBase = L.polyline([], { color: "#5fd3c9", weight: 2.3, opacity: 0.92, lineJoin: "round", lineCap: "round", interactive: false }).addTo(map);
     const routeGlow = L.polyline([], { color: "#5fd3c9", weight: 6.5, opacity: 0.16, lineJoin: "round", lineCap: "round", interactive: false }).addTo(map);
     const highGroup = L.layerGroup().addTo(map);
 
+    if (projectorQuery.matches) {
+      routeBase.setStyle({ color: "#8cebe2", weight: 3.4, opacity: 1 });
+      routeGlow.setStyle({ color: "#03101b", weight: 6.5, opacity: .75 });
+      routeBase.bringToFront();
+    }
     // Start island point marker
     const startDot = L.circleMarker([days[0][1], days[0][2]], {
       radius: 4.5, color: "#5fd3c9", weight: 1.5, fillColor: "#06131f", fillOpacity: 1, interactive: false
@@ -538,6 +545,43 @@
         }
       }
     ];
+
+    // Keep each projector chapter's route inside the area not covered by its text.
+    chapters.forEach((ch, i) => {
+      const original = ch.cam;
+      ch.cam = () => {
+        if (!projectorQuery.matches || i === 0) return original();
+        const hudBottom = document.querySelector(".hud").getBoundingClientRect().bottom;
+        const panel = document.querySelector('.chapter[data-step="' + i + '"] .ch-inner');
+        if (i === 6) {
+          const base = original();
+          // Fill wide screens so the same world map does not repeat at the edges.
+          const fillZoom = Math.log2(window.innerWidth / 256);
+          if (fillZoom <= 2.38) return base;
+          return { lat: 29.5, lng: 150, zoom: Math.max(base.zoom, fillZoom) };
+        }
+        if (i === 3) {
+          const topBlock = panel.querySelector(".climax-top").getBoundingClientRect();
+          const foot = panel.querySelector(".climax-foot").getBoundingClientRect();
+          const top = hudBottom + 12 + Math.max(topBlock.height + 16, legend.offsetHeight) + 24;
+          return fitCam(boundsForIndices(ch.fromIdx, ch.toIdx), hudBottom + topBlock.height + 64, foot.height + 100, 44, 7.5);
+        }
+        const ranges = {
+          1: [0, idxJul12, 6.8],
+          2: [idxJul12, idxJul19, 7.3],
+          4: [0, idxDec31, 5.7],
+          5: [0, idxEnd, 5.6]
+        };
+        const [a, b, maxZ] = ranges[i];
+        let top = hudBottom + 24;
+        // The legend is at the upper right; reserve its height so routes stay clear.
+        if (!legend.classList.contains("is-hidden")) {
+          top = Math.max(top, hudBottom + 12 + legend.offsetHeight + 22);
+        }
+        const bottom = panel.offsetHeight + 62;
+        return fitCam(boundsForIndices(a, b), top, bottom, 44, maxZ);
+      };
+    });
 
     // Animation state (camera, autonomous turtle swim with screen speed cap, heading slerp)
     let curStep = 0;
@@ -830,9 +874,24 @@
       }
       if (best !== curStep) enterChapter(best, false);
     }
+    let presenterTarget = null;
+    let presenterUntil = 0;
     window.addEventListener("scroll", () => {
-      if (!recordMode) detectScrollStep();
+      if (recordMode) return;
+      if (presenterTarget !== null && performance.now() < presenterUntil) {
+        if (detectScrollStepForPresenter() !== presenterTarget) return;
+        presenterTarget = null;
+      }
+      detectScrollStep();
     }, { passive: true });
+    function detectScrollStepForPresenter() {
+      const mid = window.scrollY + window.innerHeight * 0.45;
+      let best = 0;
+      for (let i = 0; i < chapterEls.length; i++) {
+        if (mid >= chapterEls[i].offsetTop) best = i;
+      }
+      return best;
+    }
 
     // Auto-Play Forum Presentation Mode
     let autoPlaying = false;
@@ -850,20 +909,127 @@
         const next = curStep < chapters.length - 1 ? curStep + 1 : 0;
         const el = chapterEls[next];
         const y = Math.round(el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight) * 0.55);
+        presenterTarget = next;
+        presenterUntil = performance.now() + 3000;
         window.scrollTo({ top: next === 0 ? 0 : y, behavior: reducedMotion ? "auto" : "smooth" });
         enterChapter(next, false);
         const dwellMs = Math.round(chapters[next].dwellSec * 1000);
         autoTimer = setTimeout(advance, dwellMs);
+        autoDeadline = performance.now() + dwellMs;
       };
+      autoAdvance = advance;
       const firstWaitMs = Math.round(chapters[curStep].dwellSec * 1000);
       autoTimer = setTimeout(advance, firstWaitMs);
+      autoDeadline = performance.now() + firstWaitMs;
+      if (typeof wakeCursor === "function") wakeCursor();
     }
-    btnAutoplay.addEventListener("click", () => setAutoPlay(!autoPlaying));
-    window.addEventListener("wheel", () => { if (autoPlaying) setAutoPlay(false); }, { passive: true });
-    window.addEventListener("touchstart", () => { if (autoPlaying) setAutoPlay(false); }, { passive: true });
+    btnAutoplay.addEventListener("click", () => {
+      if (presentationPaused) {
+        presentationPaused = false;
+        setAutoPlay(true);
+        updatePresenterPause();
+      } else setAutoPlay(!autoPlaying);
+    });
+    // Presenter keyboard controls
+    let presentationPaused = false;
+    let resumeAutoplay = false;
+    let pauseRemaining = 0;
+    let autoDeadline = 0;
+    let autoAdvance = null;
+    function updatePresenterPause() {
+      if (window.OceanFX && window.OceanFX.pause) window.OceanFX.pause(presentationPaused);
+    }
+    function syncPauseLabel() {
+      const show = autoPlaying;
+      btnAutoplay.setAttribute("aria-pressed", String(show));
+      autoplayIco.textContent = show ? "⏸" : "▶";
+      autoplayLabel.textContent = show ? "暫停" : presentationPaused ? "繼續播放" : "自動播放";
+    }
+    function goToPresenterChapter(next) {
+      next = Math.max(0, Math.min(chapters.length - 1, next));
+      if (next === curStep) return;
+      if (presentationPaused) {
+        presentationPaused = false;
+        if (resumeAutoplay) autoPlaying = true;
+      }
+      if (autoPlaying) resumeAutoplay = false;
+      const el = chapterEls[next];
+      const y = next === 0 ? 0 : Math.round(el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight) * 0.55);
+      presenterTarget = next;
+      presenterUntil = performance.now() + 3000;
+      window.scrollTo({ top: y, behavior: "instant" });
+      enterChapter(next, false);
+      if (autoPlaying) setAutoPlay(true);
+      syncPauseLabel();
+      updatePresenterPause();
+    }
+    const editable = (t) => t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
+    document.addEventListener("keydown", (e) => {
+      if (!methodsModal.classList.contains("is-hidden")) return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || editable(e.target)) return;
+      const key = e.key;
+      const next = key === "ArrowRight" || key === " " || key === "Spacebar" || key === "PageDown";
+      const prev = key === "ArrowLeft" || key === "PageUp";
+      const pause = key === "p" || key === "P" || (e.code === "KeyP" && !/^[a-z]$/i.test(key));
+      if (!next && !prev && !pause) return;
+      if (e.shiftKey && next) {
+        e.preventDefault();
+        if (!e.repeat) goToPresenterChapter(curStep - 1);
+        return;
+      }
+      e.preventDefault();
+      if (e.repeat) return;
+      if (next) goToPresenterChapter(curStep + 1);
+      else if (prev) goToPresenterChapter(curStep - 1);
+      else if (pause) {
+        if (presentationPaused) {
+          presentationPaused = false;
+          if (resumeAutoplay) {
+            setAutoPlay(true);
+            clearTimeout(autoTimer);
+            const wait = Math.max(500, pauseRemaining);
+            autoTimer = setTimeout(autoAdvance, wait);
+            autoDeadline = performance.now() + wait;
+          }
+        } else {
+          resumeAutoplay = autoPlaying;
+          if (autoPlaying) setAutoPlay(false);
+          presentationPaused = true;
+          pauseRemaining = Math.max(0, autoDeadline - performance.now());
+        }
+        syncPauseLabel();
+        updatePresenterPause();
+      }
+    });
+    document.addEventListener("keyup", (e) => {
+      if ((e.key === " " || e.key === "Spacebar") && methodsModal.classList.contains("is-hidden") &&
+          !e.altKey && !e.ctrlKey && !e.metaKey && !editable(e.target)) e.preventDefault();
+    });
+    btnAutoplay.title = "自動播放／暫停（P）；空白鍵或 →：下一章；←：上一章";
+    btnAutoplay.setAttribute("aria-keyshortcuts", "P Space ArrowRight ArrowLeft");
+
+    // Hide the pointer during hands-free playback until the mouse moves again.
+    let cursorTimer = null;
+    function wakeCursor() {
+      document.documentElement.classList.remove("presenter-hide-cursor");
+      clearTimeout(cursorTimer);
+      cursorTimer = setTimeout(() => {
+        if (autoPlaying) document.documentElement.classList.add("presenter-hide-cursor");
+      }, 3000);
+    }
+    window.addEventListener("pointermove", wakeCursor, { passive: true });
+    window.addEventListener("pointerdown", wakeCursor, { passive: true });
+    document.addEventListener("keydown", wakeCursor);
+
+    window.addEventListener("wheel", () => { presenterTarget = null; if (autoPlaying) setAutoPlay(false); }, { passive: true });
+    window.addEventListener("touchstart", () => { presenterTarget = null; if (autoPlaying) setAutoPlay(false); }, { passive: true });
 
     // Back-to-top button
     document.getElementById("btn-top").addEventListener("click", () => {
+      presentationPaused = false;
+      resumeAutoplay = false;
+      presenterTarget = null;
+      updatePresenterPause();
       setAutoPlay(false);
       window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
       enterChapter(0, false);
@@ -928,14 +1094,56 @@
       if (recordMode) return;
       const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
-      updateVisuals(dt);
+      updateVisuals(presentationPaused ? 0 : dt);
       requestAnimationFrame(tick);
     }
 
+    const layoutVars = ["--pj-hud", "--pj-climax", "--pj-hero-height"];
+    function syncProjectorLayout() {
+      const root = document.documentElement;
+      if (!projectorQuery.matches) {
+        for (const v of layoutVars) root.style.removeProperty(v);
+        return;
+      }
+      const hudBottom = document.querySelector(".hud").getBoundingClientRect().bottom;
+      root.style.setProperty("--pj-hud", Math.ceil(hudBottom) + "px");
+      const climax = document.querySelector(".climax-top").getBoundingClientRect();
+      root.style.setProperty("--pj-climax", Math.ceil(hudBottom + 16 + climax.height) + "px");
+      const heroEl = document.querySelector(".hero-inner");
+      const hero = heroEl.getBoundingClientRect();
+      const bottom = parseFloat(getComputedStyle(heroEl.closest(".chapter")).paddingBottom) || 24;
+      const heroTop = window.innerHeight - bottom - hero.height;
+      // Keep the opening photo above the opening text on the first screen.
+      const h = Math.max(window.innerHeight * .45, Math.min(window.innerHeight * .74, heroTop + 4));
+      root.style.setProperty("--pj-hero-height", Math.floor(h) + "px");
+    }
+    let lastW = window.innerWidth, lastH = window.innerHeight;
+    window.addEventListener("resize", () => {
+      syncProjectorLayout();
+      const changed = lastW !== window.innerWidth || lastH !== window.innerHeight;
+      lastW = window.innerWidth; lastH = window.innerHeight;
+      if (!changed || !projectorQuery.matches) return;
+      map.invalidateSize({ animate: false, pan: false });
+      camCur = chapters[curStep].cam();
+      camTarget = { ...camCur };
+      camT = 1;
+      map.setView([camCur.lat, camCur.lng], camCur.zoom, { animate: false });
+      queuePlaces();
+    });
+    syncProjectorLayout();
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => { syncProjectorLayout(); queuePlaces(); });
+      ro.observe(document.querySelector(".hud"));
+      ro.observe(document.querySelector(".hero-inner"));
+      ro.observe(document.querySelector(".climax-top"));
+    }
+
     enterChapter(0, true);
+    syncProjectorLayout();
     updatePlacesAndScale();
     if (!recordMode) requestAnimationFrame(tick);
     window.__storyReady = true;
+    if (!recordMode && new URLSearchParams(window.location.search).get("autoplay") === "1") setAutoPlay(true);
   } catch (err) {
     window.__storyError = String(err && err.stack ? err.stack : err);
     console.error(err);
