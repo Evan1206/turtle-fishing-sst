@@ -449,11 +449,15 @@ function applyExposureLayer() {
 /* ---------- 海龜路線 ---------- */
 function markerSize() {
   const mobile = window.innerWidth < 700;
-  if (state.turtle !== "all") return mobile ? 52 : 60;
-  return mobile ? 44 : 48;
+  if (state.turtle !== "all") return mobile ? 38 : 60;
+  return mobile ? 30 : 48;
 }
 
 const turtleMarkers = [];
+
+function markerWidth(size) {
+  return window.innerWidth < 700 ? Math.max(size, 40) : Math.max(size, 56);
+}
 
 function turtleMarker(ind, latlng, { selected = false } = {}) {
   const look = lookOf.get(ind.id);
@@ -462,8 +466,8 @@ function turtleMarker(ind, latlng, { selected = false } = {}) {
     icon: L.divIcon({
       className: `turtle-marker${selected ? " is-selected" : ""}`,
       html: `<span class="marker-bubble" style="width:${size}px;height:${size}px;background:${look.bubble}">${turtleArt(look)}</span><span class="marker-name">${ind.name}</span>`,
-      iconSize: [Math.max(size, 56), size + 18],
-      iconAnchor: [Math.max(size, 56) / 2, size / 2],
+      iconSize: [markerWidth(size), size + 18],
+      iconAnchor: [markerWidth(size) / 2, size / 2],
     }),
     riseOnHover: true,
     keyboard: true,
@@ -643,6 +647,8 @@ function spreadMarkers() {
     clampPts();
     if (!moved) break;
   }
+  if (window.innerWidth < 700 && n > 1) arrangeMobileOverview(pts, mapSize);
+
   pts.forEach((pt) => {
     const dist = Math.hypot(pt.ox - pt.x, pt.oy - pt.y);
     const el = pt.item.marker.getElement();
@@ -675,6 +681,50 @@ function spreadMarkers() {
   keepSelectedTurtleInMobileBand();
   separateBoats();
   updateOffsetNote();
+}
+
+// 手機總覽：縮小海龜圖示，並把圖示和名字排在控制列與底部頭像列之間。
+function arrangeMobileOverview(pts, mapSize) {
+  const mapEl = document.querySelector("#map");
+  const m = mapEl.getBoundingClientRect();
+  const c = document.querySelector("#controls").getBoundingClientRect();
+  const dock = document.querySelector("#turtle-dock").getBoundingClientRect();
+  const controlsBottom = Math.max(0, c.bottom - m.top);
+  const top = controlsBottom < mapSize.y / 2 ? controlsBottom + 4 : 4;
+  const dockTop = dock.height ? dock.top - m.top : mapSize.y;
+  // 左下圖例與右下播放按鈕所在的一列也避開。
+  const bottom = Math.min(mapSize.y, dockTop) - 44;
+  const zoom = mapEl.querySelector(".leaflet-control-zoom");
+  const z = zoom && zoom.getBoundingClientRect();
+  const placed = [];
+  const width = (pt) => Math.max(pt.size, 40);
+  const conflict = (pt, x, y) => {
+    const hw = width(pt) / 2;
+    const l = x - hw, r = x + hw;
+    const t = y - pt.size / 2, b = y + pt.size / 2 + 18;
+    if (l < 4 || r > mapSize.x - 4 || t < top || b > bottom) return true;
+    if (z && z.width && r > z.left - m.left - 3 && l < z.right - m.left + 3 &&
+        b > z.top - m.top - 3 && t < z.bottom - m.top + 3) return true;
+    return placed.some((q) => {
+      const qw = width(q) / 2;
+      return l < q.ox + qw + 3 && r > q.ox - qw - 3 &&
+        t < q.oy + q.size / 2 + 18 + 3 && b > q.oy - q.size / 2 - 3;
+    });
+  };
+  pts.forEach((pt) => {
+    let found = !conflict(pt, pt.x, pt.y) ? [pt.x, pt.y] : null;
+    for (let radius = 8; !found && radius <= 480; radius += 8) {
+      const steps = Math.max(12, Math.ceil((2 * Math.PI * radius) / 10));
+      for (let i = 0; i < steps; i += 1) {
+        const a = -Math.PI / 2 + (2 * Math.PI * i) / steps;
+        const x = pt.x + Math.cos(a) * radius;
+        const y = pt.y + Math.sin(a) * radius;
+        if (!conflict(pt, x, y)) { found = [x, y]; break; }
+      }
+    }
+    if (found) { pt.ox = found[0]; pt.oy = found[1]; }
+    placed.push(pt);
+  });
 }
 
 function keepSelectedTurtleInMobileBand() {
@@ -1046,7 +1096,7 @@ function animateRoutes(animations) {
     const smoothed = smoothPath(latlngs);
     const table = buildArcTable(smoothed);
     const look = lookOf.get(ind.id);
-    const size = window.innerWidth < 700 ? 32 : 42;
+    const size = window.innerWidth < 700 ? 24 : 42;
 
     // 游過後慢慢留下的軌跡（柔和外框 + 主色線）
     const trailCasing = L.polyline([table.pts[0]], {
@@ -1368,6 +1418,8 @@ function render({ fit = true, animate = true } = {}) {
   spreadMarkers();
   if (animate) animateRoutes(animations);
   else stopAnimation();
+  // 沒有路線可播放時，播放列會收起，資料卡要跟著往上移。
+  if (window.innerWidth < 980 && infoCard.classList.contains("is-empty-period") && !infoCard.hidden) layoutMobileCard();
 }
 
 /* ---------- 資料卡 ---------- */
@@ -1480,6 +1532,21 @@ function updateInfoCard(shownIds) {
   }
   const period = document.querySelector("#info-period");
   const inView = shownIds.has(ind.id);
+  const cardEmpty = document.querySelector("#info-empty");
+  cardEmpty.hidden = inView;
+  infoCard.classList.toggle("is-empty-period", !inView);
+  if (!inView) {
+    const yrs = turtleYears(ind);
+    document.querySelector("#info-empty-title").textContent = `${ind.name} 在${periodLabel()}沒有定位紀錄`;
+    document.querySelector("#info-empty-desc").textContent =
+      `追蹤期間：${ind.start} 至 ${ind.end}。`;
+    const jump = document.querySelector("#info-empty-jump");
+    jump.textContent = yrs.length === 1 ? `看 ${yrs[0]} 年的路線` : "看全部年份的路線";
+    jump.dataset.targetYear = yrs.length === 1 ? yrs[0] : "all";
+    const wholeYear = document.querySelector("#info-empty-year");
+    wholeYear.hidden = !(state.period !== "all" && state.year !== "all" && yrs.includes(state.year));
+    wholeYear.textContent = `看 ${state.year} 年整年`;
+  }
   period.textContent = inView
     ? `目前顯示：${periodLabel()} · ${ind.name}`
     : `${periodLabel()}無 ${ind.name} 紀錄（追蹤期間 ${ind.start} 至 ${ind.end}）。`;
@@ -1529,7 +1596,8 @@ function updateEmptyState(shown) {
     jumpBtn.hidden = false;
     allBtn.hidden = true;
   }
-  box.hidden = false;
+  // 單選海龜時，無資料提示直接放在該海龜的資料卡裡，只保留一個畫面。
+  box.hidden = state.turtle !== "all";
 }
 
 /* ---------- 控制項：滑動年份分段、可拖曳月份時間軸、底部海龜頭像列 ---------- */
@@ -2005,7 +2073,9 @@ mobileBackAll.hidden = true;
 document.body.appendChild(mobileBackAll);
 mobileBackAll.addEventListener("click", () => selectTurtle("all", { toggle: false }));
 
+let mobilePanelUpdate = null;
 function layoutMobileCard() {
+  if (mobilePanelUpdate) mobilePanelUpdate();
   const mapEl = document.querySelector("#map");
   const controls = document.querySelector("#controls");
   const mobile = window.innerWidth < 980;
@@ -2224,6 +2294,130 @@ document.addEventListener("keydown", (e) => {
 });
 
 loadData();
+
+/* ---------- 手機：收合篩選與圖例 ---------- */
+(() => {
+  const controls = document.querySelector("#controls");
+  const mapEl = document.querySelector("#map");
+  const legend = document.querySelector(".legend");
+  const filterBtn = document.querySelector("#mobile-filter-toggle");
+  const legendBtn = document.querySelector("#legend-toggle");
+  const icons = document.querySelector(".hud-icons");
+  const iconsHome = document.createComment("replay-help");
+  const legendHome = document.createComment("legend");
+  icons.before(iconsHome);
+  legend.before(legendHome);
+  L.DomEvent.disableClickPropagation(legend);
+  L.DomEvent.disableScrollPropagation(legend);
+  L.DomEvent.disableClickPropagation(icons);
+
+  function syncOffsets() {
+    if (window.innerWidth >= 980) {
+      document.body.style.removeProperty("--mobile-controls-bottom");
+      document.body.style.removeProperty("--mobile-tools-bottom");
+      return;
+    }
+    const m = mapEl.getBoundingClientRect();
+    const c = controls.getBoundingClientRect();
+    const d = document.querySelector("#turtle-dock").getBoundingClientRect();
+    document.body.style.setProperty("--mobile-controls-bottom", Math.ceil(c.bottom - m.top) + "px");
+    document.body.style.setProperty("--mobile-tools-bottom", Math.ceil(m.bottom - d.top + 6) + "px");
+    const legendMax = Math.max(120, Math.floor(d.top - c.bottom - 18));
+    document.body.style.setProperty("--mobile-legend-max", legendMax + "px");
+  }
+
+  function setLegend(open) {
+    legend.classList.toggle("is-open", open);
+    legendBtn.setAttribute("aria-expanded", String(open));
+    document.querySelector("#legend-toggle-label").textContent = open ? "收合圖例" : "圖例";
+  }
+  function setFilters(open) {
+    controls.classList.toggle("filters-open", open);
+    filterBtn.setAttribute("aria-expanded", String(open));
+    updateFilterLabel();
+    syncOffsets();
+    layoutMobileCard();
+    positionYearThumb();
+  }
+  function updateFilterLabel() {
+    const open = controls.classList.contains("filters-open");
+    let label = "篩選";
+    if (state.period !== "all") {
+      if (state.period.startsWith("m")) label = Number(state.period.slice(1)) + " 月";
+      else {
+        const season = SEASONS.find((s) => s.key === state.period);
+        label = season ? season.label.slice(0, 1) + "季" : "篩選";
+      }
+    }
+    document.querySelector("#mobile-filter-label").textContent = open ? "收合" : label;
+    filterBtn.classList.toggle("is-filtered", state.period !== "all");
+    filterBtn.setAttribute("aria-label", (open ? "收合" : "展開") + "月份、季節與圖層設定（" + periodLabel() + "）");
+  }
+
+  filterBtn.addEventListener("click", () => {
+    const open = !controls.classList.contains("filters-open");
+    if (open) setLegend(false);
+    closeHelp();
+    setFilters(open);
+    spreadMarkers();
+  });
+  legendBtn.addEventListener("click", () => {
+    const open = !legend.classList.contains("is-open");
+    if (open && controls.classList.contains("filters-open")) setFilters(false);
+    closeHelp();
+    setLegend(open);
+    syncOffsets();
+  });
+  document.querySelector("#help-toggle").addEventListener("click", () => setLegend(false));
+
+  let lastMobile = null;
+  function place() {
+    const mobile = window.innerWidth < 980;
+    if (mobile !== lastMobile) {
+      lastMobile = mobile;
+      if (mobile) {
+        mapEl.appendChild(legend);
+        icons.classList.add("mobile-map-icons");
+        mapEl.appendChild(icons);
+      } else {
+        legendHome.after(legend);
+        iconsHome.after(icons);
+        icons.classList.remove("mobile-map-icons");
+        setLegend(false);
+      }
+    }
+    syncOffsets();
+    positionYearThumb();
+  }
+
+  function changeTo(year) {
+    hideTimelineHint();
+    state.year = year;
+    state.period = "all";
+    buildMonthButtons();
+    syncPressed();
+    render();
+  }
+  document.querySelector("#info-empty-jump").addEventListener("click", (e) => {
+    changeTo(e.currentTarget.dataset.targetYear || "all");
+  });
+  document.querySelector("#info-empty-year").addEventListener("click", () => changeTo(state.year));
+  document.querySelector("#info-empty-all").addEventListener("click", () => selectTurtle("all", { toggle: false }));
+
+  mobilePanelUpdate = () => {
+    updateFilterLabel();
+    if (!infoCard.hidden) setLegend(false);
+    syncOffsets();
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    setLegend(false);
+    if (window.innerWidth < 980 && controls.classList.contains("filters-open")) setFilters(false);
+  });
+  place();
+  window.addEventListener("resize", place);
+  new ResizeObserver(syncOffsets).observe(controls);
+})();
 
 const resizeObserver = new ResizeObserver(() => {
   map.invalidateSize({ animate: false });

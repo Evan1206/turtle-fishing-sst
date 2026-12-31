@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
     >
-    <link rel="stylesheet" href="./style.css?v=26">
+    <link rel="stylesheet" href="./style.css?v=27">
   </head>
   <body>
   <div class="page-bubbles" aria-hidden="true">
@@ -242,6 +242,10 @@
 
           <span class="hud-sep" aria-hidden="true"></span>
 
+          <button type="button" class="mobile-filter-toggle" id="mobile-filter-toggle" aria-expanded="false" aria-controls="layer-switches timeline-controls" aria-label="展開月份、季節與圖層設定">
+            <span id="mobile-filter-label">篩選</span><span class="toggle-caret" aria-hidden="true">▾</span>
+          </button>
+
           <div class="layer-switches" id="layer-switches" aria-label="圖層顯示控制">
             <label class="switch-item" for="toggle-routes">
               <input id="toggle-routes" type="checkbox" checked>
@@ -272,7 +276,7 @@
           </div>
         </div>
 
-        <div class="hud-row hud-row-timeline" aria-label="月份與季節時間軸">
+        <div class="hud-row hud-row-timeline" id="timeline-controls" aria-label="月份與季節時間軸">
           <button type="button" class="tl-all-btn" id="month-all-btn" data-period="all" aria-pressed="true">全部</button>
           <div class="tl-track" id="month-track" role="group" aria-label="拖曳或點選 1 到 12 月">
             <div class="tl-rail" aria-hidden="true">
@@ -354,6 +358,10 @@
             </div>
 
             <div class="legend" aria-label="圖例">
+              <button type="button" class="legend-toggle" id="legend-toggle" aria-expanded="false" aria-controls="legend-content">
+                <span class="legend-mini-ramp" aria-hidden="true"></span><span id="legend-toggle-label">圖例</span><span class="toggle-caret" aria-hidden="true">▴</span>
+              </button>
+              <div class="legend-content" id="legend-content">
               <div class="legend-block" id="legend-fishing">
                 <strong class="legend-title"><svg class="legend-boat" aria-hidden="true"><use href="#boat-shape"></use></svg>漁船作業</strong>
                 <span id="legend-fishing-unit">期間累計小時／格</span>
@@ -373,6 +381,7 @@
                 <span class="legend-exp-item"><i class="legend-line legend-line-aligned" aria-hidden="true"></i>紅點＝2017–2018 年，海龜在同一個月份游到漁船最忙的前 25% 海域</span>
                 <span class="legend-exp-item"><i class="legend-line legend-line-ref" aria-hidden="true"></i>橘虛線＝其他年份沒有當年漁船資料，只用 2017–2018 年熱區比對位置</span>
                 <span class="legend-exp-depth"><i class="legend-dots" aria-hidden="true"><b></b><b></b></i>紅點越深＝經過的漁船工作時間越長</span>
+              </div>
               </div>
             </div>
 
@@ -407,6 +416,15 @@
                 <p class="info-id" id="info-id"></p>
               </div>
               <button type="button" class="info-more" id="info-more" aria-expanded="false" aria-controls="info-exposure">看更多</button>
+            </div>
+            <div class="info-empty" id="info-empty" hidden>
+              <strong id="info-empty-title"></strong>
+              <p id="info-empty-desc"></p>
+              <div class="info-empty-actions">
+                <button type="button" class="info-empty-primary" id="info-empty-jump"></button>
+                <button type="button" id="info-empty-year" hidden>看這一年整年</button>
+                <button type="button" id="info-empty-all">返回全部海龜</button>
+              </div>
             </div>
             <div class="info-exposure" id="info-exposure">
               <p class="info-exp-title">經過漁船很多海域的情形</p>
@@ -560,6 +578,6 @@
 
     <script src="./vendor/leaflet/leaflet.js"></script>
     <script src="./exposure.js?v=21"></script>
-    <script src="./app.js?v=26"></script>
+    <script src="./app.js?v=27"></script>
   </body>
 </html>
