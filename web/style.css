@@ -5383,3 +5383,23 @@ table th small, table td small { font-size: 12px; }
 
 /* 播放列本身不擋地圖，但暫停與速度按鈕必須能點擊 */
 #follow-hud .hud-ctrl { pointer-events: auto; }
+
+/* 桌機首屏：資料列與沙灘分開，確保文字清楚 */
+@media (min-width: 861px) {
+  .shore-hero .hero-copy { position: relative; top: -24px; }
+  .shore-hero .hero-facts {
+    display: flex; width: fit-content; max-width: 100%;
+    padding: 10px 16px; border-radius: 14px;
+    background: rgb(4 28 44 / 88%);
+  }
+  .dive-cue { color: #fff; opacity: 1; text-shadow: 0 1px 3px #031a2a, 0 0 6px #031a2a; }
+  .shore-hero .hero-facts { margin-left: -16px; }
+}
+@media (min-width: 980px) {
+  #controls .tl-season:not(.is-empty):not([aria-pressed="true"]) { color: #e2f2f8; }
+  #controls .tl-season { min-width: 28px; min-height: 28px; }
+  #controls .layer-switches .switch-item { min-height: 28px; }
+  footer p { max-width: 40em; }
+}
+.leaflet-control-attribution, .leaflet-control-attribution a { color: #06455f !important; }
+.leaflet-control-attribution { background: #fff !important; }
