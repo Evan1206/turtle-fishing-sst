@@ -5420,6 +5420,8 @@ table th small, table td small { font-size: 12px; }
 @media (prefers-reduced-motion: reduce) {
   .scene-turtle, .scene-turtle *, .loading-turtle svg, .hud-dot,
   .page-bubbles span, .ocean-bubbles i, .buddy-bubbles span { animation: none !important; }
+}
+
 /* 大尺寸投影：放大主網站首頁與圖例文字 */
 @media (min-width: 1600px) and (min-height: 900px) {
   .shore-hero .hero-lead { font-size: 26px; }
