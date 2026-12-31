@@ -40,7 +40,7 @@ const FORAGING_INFO = {
 };
 
 const FISHING_PALETTE = ["#e2ddc3", "#c0b17b", "#b59664", "#a77d50", "#a46e89", "#765e8b"];
-const FISHING_OPACITY = [0.36, 0.39, 0.42, 0.44, 0.455, 0.47];
+const FISHING_OPACITY = [0.432, 0.468, 0.504, 0.528, 0.546, 0.564];
 // 播放時每個月使用同一組小時範圍，顏色才能跨月比較。
 const FISHING_MONTH_THRESHOLDS = [0, 5, 15, 40, 100, 300];
 const FISHING_YEARS = new Set(["2017", "2018"]);
